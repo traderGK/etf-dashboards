@@ -95,9 +95,9 @@
   .mid { display:flex; align-items:center; gap:4px; margin:2px 0 1px; }
   .mid .chips { flex:1 1 auto; min-width:0; flex-direction:column; align-items:flex-start; flex-wrap:nowrap; align-self:flex-end; padding-bottom:2px; }
   .mid .gauge { flex:0 0 138px; height:118px; margin:0; }
-  .mid .band { left:49%; width:32%; }
-  .mid .gap, .mid .mark { left:58.6%; }
-  .mid .gauge > .pct { left:calc(58.6% + 9px); }
+  .mid .band { left:49%; width:37%; }
+  .mid .gap, .mid .mark { left:60.1%; }
+  .mid .gauge > .pct { left:calc(60.1% + 9px); }
   .dim { position:absolute; left:calc(49% - 9px); width:5px; box-sizing:border-box; border:1px solid var(--dim); border-right:0; }
   .lv { position:absolute; right:calc(51% + 13px); transform:translateY(-50%); font-size:10.5px; color:var(--mute); white-space:nowrap; }
   .mid .chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
@@ -216,7 +216,7 @@ function gauge(b) {
   // (1% ≈ 18% of the line, 3% ≈ 35%, 10% ≈ 61%, 25% ≈ 83%, 50% or more = full line).
   const p = b.price, inBox = p != null && p <= b.top && p >= b.bot;
   const above = p == null ? b.side !== 'bear' : p > b.top ? true : p < b.bot ? false : b.side !== 'bear';
-  const BH = 28, GAP = 4, LEN = 56, t = above ? 100 - BH - 6 : 6, bt = t + BH;
+  const BH = 31, GAP = 4, LEN = 53, t = above ? 100 - BH - 6 : 6, bt = t + BH;
   const dPct = p == null || inBox ? 0 : above ? (p / b.top - 1) * 100 : (1 - p / b.bot) * 100;
   const f = Math.min(1, Math.log(1 + dPct) / Math.log(51));
   const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
