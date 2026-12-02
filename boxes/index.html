@@ -74,7 +74,7 @@
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:30px 0 11px; font-weight:650; display:flex; align-items:center; gap:10px; }
   h2::after { content:""; flex:1; height:1px; background:var(--line); }
 
-  .boxes { display:grid; gap:11px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 244px), 264px)); }
+  .boxes { display:grid; gap:11px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 306px), 326px)); }
   .box { background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:11px 13px 10px; position:relative; overflow:hidden; min-width:0; }
   .box::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--dim); }
   .box.long::before { background:var(--teal); } .box.short::before { background:var(--red); }
@@ -90,7 +90,12 @@
   .gauge { position:relative; height:92px; margin:9px 0 8px; }
   .mid { display:flex; align-items:center; gap:4px; margin:5px 0 3px; }
   .mid .chips { flex:1 1 auto; min-width:0; flex-direction:column; align-items:flex-start; flex-wrap:nowrap; }
-  .mid .gauge { flex:0 0 84px; height:104px; margin:2px 0; }
+  .mid .gauge { flex:0 0 146px; height:104px; margin:2px 0; }
+  .mid .band { left:52%; width:21%; }
+  .mid .gap, .mid .mark { left:62.5%; }
+  .mid .gauge > .pct { left:calc(62.5% + 9px); }
+  .dim { position:absolute; left:calc(52% - 9px); width:5px; box-sizing:border-box; border:1px solid var(--dim); border-right:0; }
+  .lv { position:absolute; right:calc(48% + 13px); transform:translateY(-50%); font-size:10.5px; color:var(--mute); white-space:nowrap; }
   .mid .chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   .rail { display:none; }
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
@@ -211,13 +216,13 @@ function gauge(b) {
   // (1% ≈ 18% of the line, 3% ≈ 35%, 10% ≈ 61%, 25% ≈ 83%, 50% or more = full line).
   const p = b.price, inBox = p != null && p <= b.top && p >= b.bot;
   const above = p == null ? b.side !== 'bear' : p > b.top ? true : p < b.bot ? false : b.side !== 'bear';
-  const BH = 24, GAP = 5, LEN = 63, t = above ? 100 - BH : 0, bt = t + BH;
+  const BH = 24, GAP = 5, LEN = 57, t = above ? 100 - BH - 6 : 6, bt = t + BH;
   const dPct = p == null || inBox ? 0 : above ? (p / b.top - 1) * 100 : (1 - p / b.bot) * 100;
   const f = Math.min(1, Math.log(1 + dPct) / Math.log(51));
   const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
   let h = '';
   if (p != null && !inBox) { const a = above ? yp : bt, z = above ? t : yp; h += `<div class="gap" style="top:${a}%;height:${Math.max(0, z - a)}%"></div>`; }
-  h += `<div class="band" style="top:${t}%;height:${BH}%"></div>`;
+  h += `<div class="band" style="top:${t}%;height:${BH}%"></div><div class="dim" style="top:${t}%;height:${BH}%"></div><span class="lv num" style="top:${t}%">${fmt(b.top)}</span><span class="lv num" style="top:${bt}%">${fmt(b.bot)}</span>`;
   if (p != null) {
     h += `<div class="mark" style="top:${yp}%"></div>`;
     h += `<span class="pct num" style="top:${yp}%">${inBox ? 'in box' : dPct.toFixed(1) + '%'}</span>`;
@@ -230,7 +235,7 @@ function card(b, max) {
   const inNow = !b.expired && b.inside;
   return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}">
     <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span>${side === 'none' ? '<span class="dir none">OPEN</span>' : ''}<span class="p num">${fmt(p)}</span></div>
-    <div class="d num"><span>box ${fmt(b.bot)} – ${fmt(b.top)}</span><span${inNow ? ' class="in"' : ''}>${b.expired ? 'closed' : inNow ? '● in box' : p == null ? dist : ''}</span></div>
+    ${(st => st ? `<div class="d num"><span></span><span${inNow ? ' class="in"' : ''}>${st}</span></div>` : '')(b.expired ? 'closed' : inNow ? '● in box' : p == null ? dist : '')}
     <div class="mid"><div class="chips">${b.lines.map(l => chip(l, max)).join('')}</div>${gauge(b)}</div>
     ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
     <div class="foot"><span>until ${b.t1 ? day(b.t1 * 1000) : 'no end'}</span>${b.visits ? `<span>${b.visits} visit${b.visits > 1 ? 's' : ''}</span>` : ''}</div>
