@@ -89,12 +89,12 @@
   .d .in { color:var(--amber); font-weight:650; }
   .gauge { position:relative; height:92px; margin:9px 0 8px; }
   .rail { display:none; }
-  .band { position:absolute; left:27%; width:46%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
+  .band { position:absolute; left:33%; width:34%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
   .long .band { background:rgba(18,178,140,.3); border:1px solid var(--teal); } .short .band { background:rgba(242,54,69,.28); border:1px solid var(--red); }
   .none .band, .closed .band { background:rgba(255,255,255,.1); border:1px solid var(--dim); }
   .gap { position:absolute; left:50%; width:2px; transform:translateX(-1px); border-radius:1px; background:rgba(255,255,255,.2); }
-  .cndl { position:absolute; width:7px; transform:translateX(-50%); border-radius:1.5px; min-height:3px; }
-  .cndl::before { content:""; position:absolute; left:3px; width:1px; top:-4px; bottom:-4px; background:inherit; opacity:.9; }
+  .cndl { position:absolute; width:5px; transform:translateX(-50%); border-radius:1.5px; min-height:3px; }
+  .cndl::before { content:""; position:absolute; left:2px; width:1px; top:-3px; bottom:-3px; background:inherit; opacity:.9; }
   .cndl.dn { background:var(--red); } .cndl.up { background:var(--teal); } .closed .cndl { background:var(--dim); }
   .gauge > .pct { position:absolute; left:calc(50% + 11px); font-size:11.5px; font-weight:650; color:var(--ink); white-space:nowrap; transform:translateY(-50%); }
   .mark { position:absolute; left:50%; width:0; height:0; }
@@ -212,12 +212,12 @@ function gauge(b) {
   if (p != null && !inBox) { const a = above ? y(p) : bt, z = above ? t : y(p); h += `<div class="gap" style="top:${a}%;height:${Math.max(0, z - a)}%"></div>`; }
   h += `<div class="band" style="top:${t}%;height:${bt - t}%"></div>`;
   if (p != null) {
-    const d = above ? 1 : -1, size = [10, 7, 11], xs = [27, 38.5, 50]; let close = y(p);
-    for (let k = 2; k >= 0; k--) { const open = close - d * size[k]; h += `<div class="cndl ${above ? 'dn' : 'up'}" style="left:${xs[k]}%;top:${Math.min(open, close)}%;height:${size[k]}%"></div>`; close = open; }
+    const d = above ? 1 : -1, size = [7, 5, 6, 8], xs = [33, 38.67, 44.33, 50]; let close = y(p);
+    for (let k = 3; k >= 0; k--) { const open = close - d * size[k]; h += `<div class="cndl ${above ? 'dn' : 'up'}" style="left:${xs[k]}%;top:${Math.min(open, close)}%;height:${size[k]}%"></div>`; close = open; }
     const pct = p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '%' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '%' : 'in box';
     h += `<span class="pct num" style="top:${y(p)}%">${pct}</span>`;
   }
-  return `<div class="gauge" title="The block is your box. The three candles show price heading to it; the last candle ends at the price now. The number is the distance to the box.">${h}</div>`;
+  return `<div class="gauge" title="The block is your box. The candles show price heading to it; the last candle ends at the price now. The number is the distance to the box.">${h}</div>`;
 }
 function card(b, max) {
   const side = b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none', p = b.price;
