@@ -229,7 +229,7 @@ function card(b, max) {
   const dist = p == null ? 'no price yet' : p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '% above' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '% below' : 'inside';
   const inNow = !b.expired && b.inside;
   return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}">
-    <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span><span class="dir ${side}">${side === 'long' ? '▲ LONG' : side === 'short' ? '▼ SHORT' : 'OPEN'}</span><span class="p num">${fmt(p)}</span></div>
+    <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span>${side === 'none' ? '<span class="dir none">OPEN</span>' : ''}<span class="p num">${fmt(p)}</span></div>
     <div class="d num"><span>box ${fmt(b.bot)} – ${fmt(b.top)}</span><span${inNow ? ' class="in"' : ''}>${b.expired ? 'closed' : inNow ? '● in box' : p == null ? dist : ''}</span></div>
     <div class="mid"><div class="chips">${b.lines.map(l => chip(l, max)).join('')}</div>${gauge(b)}</div>
     ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
