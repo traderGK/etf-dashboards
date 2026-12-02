@@ -90,7 +90,7 @@
   .gauge { position:relative; height:92px; margin:9px 0 8px; }
   .mid { display:flex; align-items:center; gap:4px; margin:5px 0 3px; }
   .mid .chips { flex:1 1 auto; min-width:0; flex-direction:column; align-items:flex-start; flex-wrap:nowrap; }
-  .mid .gauge { flex:0 0 84px; height:74px; margin:0; }
+  .mid .gauge { flex:0 0 84px; height:104px; margin:2px 0; }
   .mid .chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   .rail { display:none; }
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
@@ -207,20 +207,22 @@ function chip(l, max) {
   return `<span class="chip c-${/^[a-z]+$/.test(l.state) ? l.state : 'unknown'}" title="${tip}"><span class="cd"></span><b>${esc(l.label)}</b> ${txt}</span>`;
 }
 function gauge(b) {
-  // box in the middle; three candles walk from the left edge of the box to its middle, the last one closing at the price now
+  // Fixed picture: the box sits at one end, the dot's distance along the line is the % distance to the box on a log scale
+  // (1% ≈ 18% of the line, 3% ≈ 35%, 10% ≈ 61%, 25% ≈ 83%, 50% or more = full line).
   const p = b.price, inBox = p != null && p <= b.top && p >= b.bot;
-  const above = p == null ? b.side !== 'bear' : p > b.top ? true : p < b.bot ? false : b.side !== 'bear';   // price (came) from above the box?
-  const lo = Math.min(b.bot, p == null ? b.bot : p), hi = Math.max(b.top, p == null ? b.top : p), span = Math.max(hi - lo, b.top * 0.004);
-  const near = span * 0.12, far = span * 0.2, min = lo - (above ? near : far), max = hi + (above ? far : near), y = v => (max - v) / (max - min) * 100;
-  const t = y(b.top), bt = y(b.bot); let h = '';
-  if (p != null && !inBox) { const a = above ? y(p) : bt, z = above ? t : y(p); h += `<div class="gap" style="top:${a}%;height:${Math.max(0, z - a)}%"></div>`; }
-  h += `<div class="band" style="top:${t}%;height:${bt - t}%"></div>`;
+  const above = p == null ? b.side !== 'bear' : p > b.top ? true : p < b.bot ? false : b.side !== 'bear';
+  const BH = 24, GAP = 5, LEN = 63, t = above ? 100 - BH : 0, bt = t + BH;
+  const dPct = p == null || inBox ? 0 : above ? (p / b.top - 1) * 100 : (1 - p / b.bot) * 100;
+  const f = Math.min(1, Math.log(1 + dPct) / Math.log(51));
+  const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
+  let h = '';
+  if (p != null && !inBox) { const a = above ? yp : bt, z = above ? t : yp; h += `<div class="gap" style="top:${a}%;height:${Math.max(0, z - a)}%"></div>`; }
+  h += `<div class="band" style="top:${t}%;height:${BH}%"></div>`;
   if (p != null) {
-    h += `<div class="mark" style="top:${y(p)}%"></div>`;
-    const pct = p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '%' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '%' : 'in box';
-    h += `<span class="pct num" style="top:${y(p)}%">${pct}</span>`;
+    h += `<div class="mark" style="top:${yp}%"></div>`;
+    h += `<span class="pct num" style="top:${yp}%">${inBox ? 'in box' : dPct.toFixed(1) + '%'}</span>`;
   }
-  return `<div class="gauge" title="The block is your box. The white dot is the price now. The number is the distance to the box.">${h}</div>`;
+  return `<div class="gauge" title="The block is your box, the white dot is the price now. The further the dot is from the box, the bigger the distance in percent (log scale: 1%, 3%, 10%, 25% are roughly evenly spaced).">${h}</div>`;
 }
 function card(b, max) {
   const side = b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none', p = b.price;
