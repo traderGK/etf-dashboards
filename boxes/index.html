@@ -222,7 +222,9 @@ function gauge(b) {
   const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
   let h = '';
   // the line always has its full length; only the dot (and its percentage) moves along it
-  { const a = above ? t - GAP - LEN : bt, z = above ? t : bt + GAP + LEN; h += `<div class="gap" style="top:${a}%;height:${z - a}%"></div>`; }
+  { const a = above ? t - GAP - LEN : bt, z = above ? t : bt + GAP + LEN; const fr = p == null || inBox ? (above ? 100 : 0) : Math.max(0, Math.min(100, (yp - a) / (z - a) * 100)), near = 'rgba(255,255,255,.42)', far = 'rgba(255,255,255,.1)';
+    // between the dot and the box = clearer; beyond the dot = fainter
+    h += `<div class="gap" style="top:${a}%;height:${z - a}%;background:linear-gradient(to bottom, ${above ? far : near} ${fr}%, ${above ? near : far} ${fr}%)"></div>`; }
   h += `<div class="band" style="top:${t}%;height:${BH}%"></div><div class="dim" style="top:${t}%;height:${BH}%"></div><span class="lv num" style="top:${t}%">${fmt(b.top)}</span><span class="lv num" style="top:${bt}%">${fmt(b.bot)}</span>`;
   if (p != null) {
     h += `<div class="mark" style="top:${yp}%"></div>`;
