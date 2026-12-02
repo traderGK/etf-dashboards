@@ -197,6 +197,11 @@
 </main>
 <script>
 const API = 'https://api.tradergk.com/boxes';
+// Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
+// version (bypassing the saved copy) and reloads itself when the build stamp is different.
+const BUILD = '20261202-105053';
+async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '20261202-105053']+)'/); if (m && m[1] !== BUILD && m[1] !== 'dev') location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } catch (e) { } }
+setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
 const fmt = p => p == null ? '—' : p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 0 }) : p >= 10 ? p.toFixed(2) : p.toPrecision(4);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
