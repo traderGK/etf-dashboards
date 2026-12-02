@@ -2790,18 +2790,6 @@ setInterval(()=>{loadLiveData().then(()=>loadBestPerformers());},5*60*1000);
    nothing, so the alerts are never exposed in the page or data.json.
 ================================================================ */
 const TRADES_API='https://api.tradergk.com/trades';
-// Owner-only: a "Box Alerts" button that opens the private boxes page in its own window.
-// The /boxes route answers 200 only for GK's own code, so buyers never see the button.
-async function gkBoxesBtn(code){
-  if(document.getElementById('gkBoxesBtn')) return;
-  const r=await fetch('https://api.tradergk.com/boxes?code='+encodeURIComponent(code),{cache:'no-store'});
-  if(r.status!==200) return;
-  const body=document.getElementById('tradesBody'); if(!body) return;
-  const b=document.createElement('button'); b.id='gkBoxesBtn'; b.type='button'; b.textContent='📦 Box Alerts';
-  b.style.cssText='display:block;margin:0 0 14px auto;padding:9px 16px;border-radius:9px;border:1px solid #666;background:#111;color:#fff;font:inherit;font-weight:600;cursor:pointer';
-  b.onclick=()=>window.open('/boxes/','gkboxes','width=1180,height=860');
-  body.insertBefore(b,body.firstChild);
-}
 async function tradesUnlock(silentCode){
   const inp=document.getElementById('tradesCode');
   const msg=document.getElementById('tradesMsg');
@@ -2820,7 +2808,6 @@ async function tradesUnlock(silentCode){
       const body=document.getElementById('tradesBody'); if(body)body.style.display='';
       try{renderSetups();}catch(e){}
       try{loadBestPerformers();}catch(e){}
-      try{gkBoxesBtn(code);}catch(e){}
       return true;
     }
     if(silent) localStorage.removeItem('gk_trades_code'); // saved code expired
