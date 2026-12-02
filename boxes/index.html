@@ -221,7 +221,8 @@ function gauge(b) {
   const f = Math.min(1, Math.log(1 + dPct) / Math.log(51));
   const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
   let h = '';
-  if (p != null && !inBox) { const a = above ? yp : bt, z = above ? t : yp; h += `<div class="gap" style="top:${a}%;height:${Math.max(0, z - a)}%"></div>`; }
+  // the line always has its full length; only the dot (and its percentage) moves along it
+  { const a = above ? t - GAP - LEN : bt, z = above ? t : bt + GAP + LEN; h += `<div class="gap" style="top:${a}%;height:${z - a}%"></div>`; }
   h += `<div class="band" style="top:${t}%;height:${BH}%"></div><div class="dim" style="top:${t}%;height:${BH}%"></div><span class="lv num" style="top:${t}%">${fmt(b.top)}</span><span class="lv num" style="top:${bt}%">${fmt(b.bot)}</span>`;
   if (p != null) {
     h += `<div class="mark" style="top:${yp}%"></div>`;
