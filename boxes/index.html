@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box Alerts</title>
+<link rel="icon" href="/icon.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#070b10; --panel:#0d141b; --panel2:#111a22; --line:#1c2832; --line2:#26343f;
+    --ink:#e9eef2; --mute:#8496a3; --dim:#566673;
+    --teal:#12b28c; --teal2:#0b7f66; --tealbg:rgba(18,178,140,.13);
+    --red:#f23645; --redbg:rgba(242,54,69,.13);
+    --amber:#f0b24a; --amberbg:rgba(240,178,74,.13);
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); overflow-x:hidden; }
+  body { margin:0; color:var(--ink); font:14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+         background: radial-gradient(900px 520px at 85% -120px, rgba(18,178,140,.13), transparent 70%), var(--bg); min-height:100vh; overflow-x:hidden; }
+  main { max-width:1180px; margin:0 auto; padding:26px 22px 60px; position:relative; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* scope rings behind the header */
+  .scope { position:absolute; right:-120px; top:-170px; width:520px; height:520px; pointer-events:none; opacity:.5; }
+  .scope i { position:absolute; inset:0; border:1px solid rgba(18,178,140,.16); border-radius:50%; }
+  .scope i:nth-child(2) { inset:70px; } .scope i:nth-child(3) { inset:150px; border-color:rgba(255,255,255,.06); }
+  .scope b { position:absolute; background:rgba(18,178,140,.14); } .scope b.h { left:0; right:0; top:50%; height:1px; } .scope b.v { top:0; bottom:0; left:50%; width:1px; }
+
+  header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; position:relative; }
+  .logo { width:58px; height:58px; border-radius:15px; box-shadow:0 8px 26px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+  .brand h1 { margin:0; font-size:23px; font-weight:700; letter-spacing:-.01em; }
+  .brand p { margin:1px 0 0; color:var(--mute); font-size:13px; }
+  .grow { flex:1; }
+  .pill { display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; font-weight:650; font-size:13px; border:1px solid transparent; }
+  .pill .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .p-ok { color:var(--teal); background:var(--tealbg); border-color:rgba(18,178,140,.3); } .p-ok .dot { animation:pulse 2s infinite; }
+  .p-bad { color:var(--red); background:var(--redbg); border-color:rgba(242,54,69,.3); }
+  .p-off { color:var(--mute); background:var(--panel2); border-color:var(--line2); }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(18,178,140,.6); } 70% { box-shadow:0 0 0 8px rgba(18,178,140,0); } 100% { box-shadow:0 0 0 0 rgba(18,178,140,0); } }
+  @media (prefers-reduced-motion: reduce) { .p-ok .dot, .c-armed .cd { animation:none !important; } }
+  button { font:inherit; font-weight:650; color:var(--ink); background:var(--panel2); border:1px solid var(--line2); padding:8px 15px; border-radius:10px; cursor:pointer; }
+  button:hover { border-color:var(--teal); color:#fff; }
+  button:focus-visible, .switch input:focus-visible + .track { outline:2px solid var(--teal); outline-offset:2px; }
+  .switch { display:flex; align-items:center; gap:9px; font-weight:650; cursor:pointer; user-select:none; }
+  .switch input { position:absolute; opacity:0; pointer-events:none; }
+  .track { width:46px; height:27px; border-radius:14px; background:var(--line2); position:relative; transition:background .15s; }
+  .knob { position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.5); transition:left .15s; }
+  .switch input:checked + .track { background:var(--teal); } .switch input:checked + .track .knob { left:22px; }
+
+  .err { margin-top:18px; background:var(--redbg); border:1px solid rgba(242,54,69,.35); color:#ffb4ba; padding:12px 16px; border-radius:12px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:24px; }
+  .stat { background:linear-gradient(180deg, var(--panel2), var(--panel)); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  button.stat { text-align:left; font-weight:400; color:var(--ink); cursor:pointer; transition:border-color .12s, transform .12s; }
+  button.stat:hover { border-color:var(--line2); transform:translateY(-1px); color:var(--ink); }
+  button.stat.on { border-color:var(--teal); box-shadow:0 0 0 1px var(--teal) inset; }
+  button.stat.warm.on { border-color:var(--amber); box-shadow:0 0 0 1px var(--amber) inset; }
+  .bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 12px; }
+  .seg { display:inline-flex; background:var(--panel); border:1px solid var(--line2); border-radius:10px; padding:3px; gap:2px; }
+  .seg button { border:0; background:transparent; color:var(--mute); padding:5px 12px; border-radius:7px; font-size:13px; }
+  .seg button:hover { color:var(--ink); }
+  .seg button.on { background:var(--panel2); color:var(--ink); box-shadow:0 0 0 1px var(--line2); }
+  .seg button[data-side="long"].on { color:var(--teal); } .seg button[data-side="short"].on { color:var(--red); }
+  .seg .n { color:var(--dim); font-weight:600; margin-left:3px; }
+  .showing { color:var(--mute); font-size:12.5px; }
+  .showing a { color:var(--teal); cursor:pointer; text-decoration:underline; }
+  .stat .v { font-size:28px; font-weight:700; line-height:1.1; letter-spacing:-.02em; }
+  .stat .k { color:var(--mute); font-size:12.5px; margin-top:3px; }
+  .stat.hot .v { color:var(--teal); } .stat.warm .v { color:var(--amber); }
+  .sub { color:var(--mute); font-size:12.5px; margin-top:12px; }
+
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:30px 0 11px; font-weight:650; display:flex; align-items:center; gap:10px; }
+  h2::after { content:""; flex:1; height:1px; background:var(--line); }
+
+  .boxes { display:grid; gap:11px; grid-template-columns:repeat(auto-fill, minmax(232px, 1fr)); }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:11px 13px 10px; position:relative; overflow:hidden; min-width:0; }
+  .box::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--dim); }
+  .box.long::before { background:var(--teal); } .box.short::before { background:var(--red); }
+  .box.in { border-color:rgba(240,178,74,.6); box-shadow:0 0 0 1px rgba(240,178,74,.2), 0 8px 24px rgba(240,178,74,.08); }
+  .box.closed { opacity:.5; }
+  .top { display:flex; align-items:baseline; gap:7px; }
+  .sym { font-size:16px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dir { font-size:10px; font-weight:700; letter-spacing:.04em; padding:2px 6px; border-radius:5px; white-space:nowrap; }
+  .dir.long { color:var(--teal); background:var(--tealbg); } .dir.short { color:var(--red); background:var(--redbg); } .dir.none { color:var(--mute); background:var(--panel2); }
+  .top .p { margin-left:auto; font-size:16px; font-weight:700; white-space:nowrap; }
+  .d { font-size:12px; color:var(--mute); margin-top:1px; display:flex; justify-content:space-between; gap:8px; white-space:nowrap; }
+  .d .in { color:var(--amber); font-weight:650; }
+  .gauge { position:relative; height:22px; margin:8px 0 7px; }
+  .rail { position:absolute; left:0; right:0; top:10px; height:2px; border-radius:1px; background:var(--line2); }
+  .band { position:absolute; top:4px; height:14px; border-radius:4px; min-width:6px; }
+  .long .band { background:rgba(18,178,140,.3); border:1px solid var(--teal); } .short .band { background:rgba(242,54,69,.28); border:1px solid var(--red); }
+  .none .band, .closed .band { background:rgba(255,255,255,.1); border:1px solid var(--dim); }
+  .gap { position:absolute; top:10px; height:0; border-top:2px dashed var(--dim); }
+  .mark { position:absolute; top:0; width:2px; height:22px; background:#fff; transform:translateX(-1px); border-radius:1px; }
+  .mark::after { content:""; position:absolute; left:-3px; top:7px; width:8px; height:8px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.2); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; border:1px solid var(--line2); color:var(--mute); background:var(--panel2); white-space:nowrap; }
+  .chip b { color:var(--ink); font-weight:650; }
+  .cd { width:6px; height:6px; border-radius:50%; background:currentColor; flex:none; }
+  .c-armed { color:var(--teal); border-color:rgba(18,178,140,.5); background:var(--tealbg); } .c-armed .cd { animation:pulse 2s infinite; }
+  .c-fired { color:var(--amber); border-color:rgba(240,178,74,.45); background:var(--amberbg); }
+  .c-done { color:var(--teal); } .c-bad { color:#ff9aa2; border-color:rgba(242,54,69,.45); background:var(--redbg); white-space:normal; } .c-bad b { color:#ffd0d4; }
+  .foot { color:var(--dim); font-size:11px; margin-top:7px; display:flex; justify-content:space-between; gap:8px; white-space:nowrap; }
+  .note { color:var(--amber); font-size:11.5px; margin-top:6px; }
+  .empty { grid-column:1 / -1; border:1px dashed var(--line2); border-radius:16px; padding:34px 20px; text-align:center; color:var(--mute); }
+  .empty strong { display:block; color:var(--ink); font-size:16px; margin-bottom:5px; }
+
+  .feed { background:var(--panel); border:1px solid var(--line); border-radius:16px; max-height:400px; overflow:auto; }
+  .ev { display:grid; grid-template-columns:auto auto 1fr; gap:11px; align-items:baseline; padding:9px 17px; border-bottom:1px solid var(--line); }
+  .ev:last-child { border-bottom:0; }
+  .ev time { color:var(--dim); font-size:12px; white-space:nowrap; }
+  .ev .tag { font-size:11px; font-weight:700; letter-spacing:.04em; padding:2px 7px; border-radius:5px; white-space:nowrap; min-width:58px; text-align:center; }
+  .t-fire { color:#fff; background:var(--red); } .t-wire { color:var(--teal); background:var(--tealbg); } .t-enter { color:var(--amber); background:var(--amberbg); }
+  .t-new { color:var(--ink); background:rgba(255,255,255,.1); } .t-err { color:#ff9aa2; background:var(--redbg); } .t-info, .t-out { color:var(--mute); background:var(--panel2); }
+  .ev b { font-weight:650; margin-right:6px; }
+
+  details { margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:2px 19px; }
+  summary { cursor:pointer; padding:13px 0; font-weight:650; color:var(--ink); }
+  details .how { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px 26px; padding:2px 0 16px; color:var(--mute); font-size:13px; }
+  details code { color:var(--ink); background:var(--panel2); border:1px solid var(--line2); padding:1px 7px; border-radius:6px; font-size:12.5px; }
+  footer { margin-top:26px; color:var(--dim); font-size:12px; text-align:center; }
+  @media (max-width:720px) { .stats { grid-template-columns:repeat(2, 1fr); } details .how { grid-template-columns:1fr; } .where { margin-left:0; text-align:left; width:100%; } .ev { grid-template-columns:auto 1fr; } .ev time { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="scope" aria-hidden="true"><i></i><i></i><i></i><b class="h"></b><b class="v"></b></div>
+  <header>
+    <img class="logo" src="icon.png" alt="GK logo">
+    <div class="brand"><h1>Box Alerts</h1><p>GK Sniper Tools · alerts only where your boxes are</p></div>
+    <span class="grow"></span>
+    <span id="status" class="pill p-off"><span class="dot"></span><span id="statusText">starting</span></span>
+    
+    <button id="lock" title="Forget the access code on this device">Lock</button>
+  </header>
+  <div id="err"></div>
+  <form id="gate" style="display:none;margin:28px auto;max-width:340px;text-align:center">
+    <p style="margin:0 0 12px;opacity:.8">Enter your access code</p>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;font-size:16px;text-align:center;border-radius:10px;border:1px solid #444;background:#111;color:#fff">
+    <button type="submit" style="margin-top:10px;width:100%;padding:12px">Open</button>
+    <p id="gmsg" style="color:#ff6b6b;min-height:1.2em;margin:10px 0 0"></p>
+  </form>
+
+  <div class="stats">
+    <button class="stat" data-view="all" title="Show all boxes"><div class="v num" id="sBoxes">–</div><div class="k">boxes being watched</div></button>
+    <button class="stat warm" data-view="in" title="Show only boxes with price inside now"><div class="v num" id="sIn">–</div><div class="k">with price inside now</div></button>
+    <button class="stat hot" data-view="live" title="Show only boxes with a live alert"><div class="v num" id="sLive">–</div><div class="k">alerts live in TradingView</div></button>
+    <button class="stat" data-view="fired" title="Show only boxes where an alert has fired"><div class="v num" id="sFired">–</div><div class="k">alerts fired so far</div></button>
+  </div>
+  <div class="sub" id="meta"></div>
+
+  <h2><span id="boxTitle">Your boxes</span></h2>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Direction">
+      <button data-side="all">All <span class="n num" id="nAll"></span></button>
+      <button data-side="long">▲ Longs <span class="n num" id="nLong"></span></button>
+      <button data-side="short">▼ Shorts <span class="n num" id="nShort"></span></button>
+    </div>
+    <span class="showing">sorted by distance to the box, closest first</span>
+    <span class="showing" id="showing"></span>
+  </div>
+  <div class="boxes" id="boxes"></div>
+
+  <h2>Activity</h2>
+  <div class="feed" id="log"></div>
+
+  <details>
+    <summary>How to write a box</summary>
+    <div class="how">
+      <div>Draw a rectangle with a <b>white border</b>. Other colours are ignored.</div>
+      <div>One line per alert: <code>5m zone 3</code> <code>15m zone 2+3</code> <code>dbsi 5m</code> <code>1h zone 2</code></div>
+      <div>Box below price = long. Box above price = short.</div>
+      <div>Price already inside? Add <code>long</code> or <code>short</code>.</div>
+      <div>The alert is wired when price enters the box and fires once, on candle close.</div>
+      <div>It stays valid until the right edge of the box.</div>
+      <div>Wired again only after price left the box and came back, at most twice.</div>
+      <div>Move or resize the box and it counts as a new box.</div>
+    </div>
+  </details>
+  <footer id="foot"></footer>
+</main>
+<script>
+const API = 'https://api.tradergk.com/boxes';
+const $ = id => document.getElementById(id);
+const fmt = p => p == null ? '—' : p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 0 }) : p >= 10 ? p.toFixed(2) : p.toPrecision(4);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ago = (t, now) => { if (!t) return 'never'; const s = Math.max(0, Math.round((now - t) / 1000)); return s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
+const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const clock = t => { const d = new Date(t), n = new Date(); const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); return d.toDateString() === n.toDateString() ? hm : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + hm; };
+
+function chip(l, max) {
+  if (!l.ok) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>“${esc(l.raw)}”</b> ${esc(l.err)}</span>`;
+  if (l.err) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>${esc(l.label)}</b> failed, retrying</span>`;
+  const txt = { waiting: 'waiting', armed: 'live', fired: `fired ${l.fires}/${max}`, done: `done ${l.fires}/${max}`, expired: 'closed', removed: 'removed' }[l.state] || l.state;
+  const tip = { waiting: 'Waiting for price to enter the box', armed: 'Alert is live in TradingView', fired: 'Fired; wired again after price leaves the box and comes back', done: 'All fires used', expired: 'Box closed at its right edge', removed: 'Alert was removed in TradingView' }[l.state] || '';
+  return `<span class="chip c-${l.state}" title="${tip}"><span class="cd"></span><b>${esc(l.label)}</b> ${txt}</span>`;
+}
+function gauge(b) {
+  const p = b.price, lo = Math.min(b.bot, p == null ? b.bot : p), hi = Math.max(b.top, p == null ? b.top : p);
+  const pad = Math.max((hi - lo) * 0.1, b.top * 0.004), min = lo - pad, max = hi + pad, x = v => (v - min) / (max - min) * 100;
+  const l = x(b.bot), r = x(b.top); let h = `<div class="rail"></div>`;
+  if (p != null && (p > b.top || p < b.bot)) { const a = p > b.top ? r : x(p), z = p > b.top ? x(p) : l; h += `<div class="gap" style="left:${a}%;width:${Math.max(0, z - a)}%"></div>`; }
+  h += `<div class="band" style="left:${l}%;width:${r - l}%"></div>`;
+  if (p != null) h += `<div class="mark" style="left:${x(p)}%"></div>`;
+  return `<div class="gauge" title="Left = lower price, right = higher price. Band = your box, white marker = price now.">${h}</div>`;
+}
+function card(b, max) {
+  const side = b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none', p = b.price;
+  const dist = p == null ? 'no price yet' : p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '% above' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '% below' : 'inside';
+  const inNow = !b.expired && b.inside;
+  return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}">
+    <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span><span class="dir ${side}">${side === 'long' ? '▲ LONG' : side === 'short' ? '▼ SHORT' : 'OPEN'}</span><span class="p num">${fmt(p)}</span></div>
+    <div class="d num"><span>box ${fmt(b.bot)} – ${fmt(b.top)}</span><span${inNow ? ' class="in"' : ''}>${b.expired ? 'closed' : inNow ? '● in box' : dist}</span></div>
+    ${gauge(b)}
+    <div class="chips">${b.lines.map(l => chip(l, max)).join('')}</div>
+    ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
+    <div class="foot"><span>until ${b.t1 ? day(b.t1 * 1000) : 'no end'}</span>${b.visits ? `<span>${b.visits} visit${b.visits > 1 ? 's' : ''}</span>` : ''}</div>
+  </div>`;
+}
+function kind(m) {
+  if (/FIRED/.test(m)) return ['fire', 'FIRED']; if (/failed|could not|error/i.test(m)) return ['err', 'PROBLEM'];
+  if (/alert wired/.test(m)) return ['wire', 'WIRED']; if (/entered the box/.test(m)) return ['enter', 'IN BOX'];
+  if (/new box|open again|treated as a new box/.test(m)) return ['new', 'BOX']; if (/left the box|removed|closed|edge/.test(m)) return ['out', 'CLOSED'];
+  return ['info', 'INFO'];
+}
+let last = null; const F = { view: localStorage.getItem('ba.view') || 'all', side: localStorage.getItem('ba.side') || 'all' };
+const sideOf = b => b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none';
+const VIEW = { all: () => true, in: b => !b.expired && b.inside, live: b => b.lines.some(l => l.ok && l.state === 'armed'), fired: b => b.lines.some(l => l.ok && l.fires > 0) };
+const VNAME = { all: 'Your boxes', in: 'Boxes with price inside now', live: 'Boxes with a live alert', fired: 'Boxes where an alert has fired' };
+function renderBoxes() {
+  const s = last; if (!s) return;
+  document.querySelectorAll('.stat').forEach(e => e.classList.toggle('on', e.dataset.view === F.view && F.view !== 'all'));
+  document.querySelectorAll('.seg button').forEach(e => e.classList.toggle('on', e.dataset.side === F.side));
+  const inView = s.boxes.filter(VIEW[F.view]);
+  $('nAll').textContent = inView.length; $('nLong').textContent = inView.filter(b => sideOf(b) === 'long').length; $('nShort').textContent = inView.filter(b => sideOf(b) === 'short').length;
+  const shown = inView.filter(b => F.side === 'all' || sideOf(b) === F.side);
+  $('boxTitle').textContent = VNAME[F.view];
+  const filtered = F.view !== 'all' || F.side !== 'all';
+  $('showing').innerHTML = filtered ? `Showing ${shown.length} of ${s.boxes.length} · <a id="clearF">show all</a>` : '';
+  if (filtered) $('clearF').onclick = () => setF('all', 'all');
+  // closest to being hit first: inside the box = 0, then by % distance; no price and closed boxes at the end
+  const dist = b => b.expired ? 1e9 : b.inside ? 0 : b.price == null ? 1e8 : b.price > b.top ? b.price / b.top - 1 : b.price < b.bot ? 1 - b.price / b.bot : 0;
+  $('boxes').innerHTML = shown.length ? shown.slice().sort((a, b) => dist(a) - dist(b) || a.sym.localeCompare(b.sym)).map(b => card(b, s.maxFires)).join('')
+    : s.boxes.length ? '<div class="empty"><strong>Nothing here right now</strong>No box matches this filter at the moment.</div>'
+    : '<div class="empty"><strong>No boxes yet</strong>Draw a white rectangle on your chart, type for example “5m zone 3” in it, and it will show up here.</div>';
+}
+function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); }
+async function load() {
+  const code = localStorage.getItem('gk_trades_code') || '';
+  const gate = on => { $('gate').style.display = on ? '' : 'none'; document.querySelectorAll('main > section, main > .stats, main > .bar, main > #meta, main > #log').forEach(e => e.style.visibility = on ? 'hidden' : ''); };
+  if (!code) { gate(true); $('status').className = 'pill p-off'; $('statusText').textContent = 'locked'; return; }
+  let s; try {
+    const r = await fetch(API + '?code=' + encodeURIComponent(code), { cache: 'no-store' });
+    if (r.status === 401) { gate(true); $('gmsg').textContent = 'This code does not open the boxes page'; $('status').className = 'pill p-off'; $('statusText').textContent = 'locked'; return; }
+    if (r.status !== 200) throw new Error('status ' + r.status);
+    s = await r.json();
+  } catch (e) { $('status').className = 'pill p-bad'; $('statusText').textContent = 'no connection'; return; }
+  gate(false);
+  const silent = Date.now() - (s.pushedAt || 0) > 20 * 60e3; s.now = Date.now(); s.tickMs = s.tickMs || 30e3;
+  const stale = silent || !s.meta.lastTick || s.now - s.meta.lastTick > 21 * 60e3;
+  $('status').className = 'pill ' + (s.off ? 'p-off' : (!s.meta.connected || stale) ? 'p-bad' : 'p-ok');
+  $('statusText').textContent = silent ? 'Mac not reporting' : s.off ? 'switched off' : !s.meta.connected ? 'TradingView not reachable' : stale ? 'not checking' : 'watching';
+  
+  $('err').innerHTML = s.meta.error && !s.off ? `<div class="err"><b>${esc(s.meta.error)}.</b> Check TradingView on the Mac Studio.</div>` : '';
+  const open = s.boxes.filter(b => !b.expired), lines = s.boxes.flatMap(b => b.lines.filter(l => l.ok));
+  $('sBoxes').textContent = open.length; $('sIn').textContent = open.filter(b => b.inside).length;
+  $('sLive').textContent = lines.filter(l => l.state === 'armed').length; $('sFired').textContent = lines.reduce((a, l) => a + (l.fires || 0), 0);
+  $('meta').textContent = `Sent by the Mac ${ago(s.pushedAt, s.now)} · prices checked ${ago(s.meta.lastTick, s.now)} · drawings read ${ago(s.meta.lastScan, s.now)}` + (s.meta.liveSym ? ` · chart on screen: ${s.meta.liveSym.split(':').pop()}` : '');
+  last = s; renderBoxes();
+  $('log').innerHTML = s.log.length ? s.log.map(l => { const [k, t] = kind(l.msg); return `<div class="ev"><time class="num">${clock(l.t)}</time><span class="tag t-${k}">${t}</span><span>${l.sym ? `<b>${esc(l.sym.split(':').pop())}</b>` : ''}${esc(l.msg)}</span></div>`; }).join('') : '<div class="empty">Nothing yet.</div>';
+  $('foot').textContent = 'Box Alerts · reads the white boxes on your TradingView layout · read-only copy from the Mac Studio · refreshes by itself';
+}
+$('lock').onclick = () => { localStorage.removeItem('gk_trades_code'); load(); };
+$('gate').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (!c) return; localStorage.setItem('gk_trades_code', c); $('gmsg').textContent = ''; load(); };
+document.querySelectorAll('.stat').forEach(e => e.onclick = () => setF(F.view === e.dataset.view ? 'all' : e.dataset.view, null));
+document.querySelectorAll('.seg button').forEach(e => e.onclick = () => setF(null, e.dataset.side));
+load(); setInterval(load, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
