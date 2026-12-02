@@ -100,8 +100,8 @@
   .cndl { position:absolute; width:5px; transform:translateX(-50%); border-radius:1.5px; min-height:3px; }
   .cndl::before { content:""; position:absolute; left:2px; width:1px; top:-3px; bottom:-3px; background:inherit; opacity:.9; }
   .cndl.dn { background:var(--red); } .cndl.up { background:var(--teal); } .closed .cndl { background:var(--dim); }
-  .gauge > .pct { position:absolute; left:calc(49% + 8px); font-size:11px; font-weight:650; color:var(--ink); white-space:nowrap; transform:translateY(-50%); }
-  .mark { position:absolute; left:50%; width:0; height:0; }
+  .gauge > .pct { position:absolute; left:calc(49% + 11px); font-size:11px; font-weight:650; color:var(--ink); white-space:nowrap; transform:translateY(-50%); }
+  .mark { position:absolute; left:49%; width:0; height:0; }
   .mark::after { content:""; position:absolute; left:-7px; top:-7px; width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid #fff; box-shadow:0 0 0 2px rgba(255,255,255,.2); }
   .mark .pct { position:absolute; left:13px; top:-8px; font-size:11.5px; font-weight:650; color:var(--ink); white-space:nowrap; }
   .chips { display:flex; flex-wrap:wrap; gap:5px; }
@@ -211,17 +211,16 @@ function gauge(b) {
   const p = b.price, inBox = p != null && p <= b.top && p >= b.bot;
   const above = p == null ? b.side !== 'bear' : p > b.top ? true : p < b.bot ? false : b.side !== 'bear';   // price (came) from above the box?
   const lo = Math.min(b.bot, p == null ? b.bot : p), hi = Math.max(b.top, p == null ? b.top : p), span = Math.max(hi - lo, b.top * 0.004);
-  const near = span * 0.1, far = span * 0.62, min = lo - (above ? near : far), max = hi + (above ? far : near), y = v => (max - v) / (max - min) * 100;
+  const near = span * 0.12, far = span * 0.2, min = lo - (above ? near : far), max = hi + (above ? far : near), y = v => (max - v) / (max - min) * 100;
   const t = y(b.top), bt = y(b.bot); let h = '';
   if (p != null && !inBox) { const a = above ? y(p) : bt, z = above ? t : y(p); h += `<div class="gap" style="top:${a}%;height:${Math.max(0, z - a)}%"></div>`; }
   h += `<div class="band" style="top:${t}%;height:${bt - t}%"></div>`;
   if (p != null) {
-    const d = above ? 1 : -1, size = [7, 5, 6, 8], xs = [28, 35, 42, 49]; let close = y(p);
-    for (let k = 3; k >= 0; k--) { const open = close - d * size[k]; h += `<div class="cndl ${above ? 'dn' : 'up'}" style="left:${xs[k]}%;top:${Math.min(open, close)}%;height:${size[k]}%"></div>`; close = open; }
+    h += `<div class="mark" style="top:${y(p)}%"></div>`;
     const pct = p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '%' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '%' : 'in box';
     h += `<span class="pct num" style="top:${y(p)}%">${pct}</span>`;
   }
-  return `<div class="gauge" title="The block is your box. The candles show price heading to it; the last candle ends at the price now. The number is the distance to the box.">${h}</div>`;
+  return `<div class="gauge" title="The block is your box. The white dot is the price now. The number is the distance to the box.">${h}</div>`;
 }
 function card(b, max) {
   const side = b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none', p = b.price;
