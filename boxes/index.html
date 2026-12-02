@@ -228,7 +228,7 @@ function card(b, max) {
   const inNow = !b.expired && b.inside;
   return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}">
     <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span><span class="dir ${side}">${side === 'long' ? '▲ LONG' : side === 'short' ? '▼ SHORT' : 'OPEN'}</span><span class="p num">${fmt(p)}</span></div>
-    <div class="d num"><span>box ${fmt(b.bot)} – ${fmt(b.top)}</span><span${inNow ? ' class="in"' : ''}>${b.expired ? 'closed' : inNow ? '● in box' : dist}</span></div>
+    <div class="d num"><span>box ${fmt(b.bot)} – ${fmt(b.top)}</span><span${inNow ? ' class="in"' : ''}>${b.expired ? 'closed' : inNow ? '● in box' : p == null ? dist : ''}</span></div>
     <div class="mid"><div class="chips">${b.lines.map(l => chip(l, max)).join('')}</div>${gauge(b)}</div>
     ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
     <div class="foot"><span>until ${b.t1 ? day(b.t1 * 1000) : 'no end'}</span>${b.visits ? `<span>${b.visits} visit${b.visits > 1 ? 's' : ''}</span>` : ''}</div>
