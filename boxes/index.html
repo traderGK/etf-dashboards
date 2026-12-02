@@ -193,9 +193,9 @@ const clock = t => { const d = new Date(t), n = new Date(); const hm = d.toLocal
 function chip(l, max) {
   if (!l.ok) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>“${esc(l.raw)}”</b> ${esc(l.err)}</span>`;
   if (l.err) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>${esc(l.label)}</b> failed, retrying</span>`;
-  const txt = { waiting: 'waiting', armed: 'live', fired: `fired ${l.fires}/${max}`, done: `done ${l.fires}/${max}`, expired: 'closed', removed: 'removed' }[l.state] || l.state;
+  const txt = { waiting: 'waiting', armed: 'live', fired: `fired ${+l.fires||0}/${+max||0}`, done: `done ${+l.fires||0}/${+max||0}`, expired: 'closed', removed: 'removed' }[l.state] || esc(l.state);
   const tip = { waiting: 'Waiting for price to enter the box', armed: 'Alert is live in TradingView', fired: 'Fired; wired again after price leaves the box and comes back', done: 'All fires used', expired: 'Box closed at its right edge', removed: 'Alert was removed in TradingView' }[l.state] || '';
-  return `<span class="chip c-${l.state}" title="${tip}"><span class="cd"></span><b>${esc(l.label)}</b> ${txt}</span>`;
+  return `<span class="chip c-${/^[a-z]+$/.test(l.state) ? l.state : 'unknown'}" title="${tip}"><span class="cd"></span><b>${esc(l.label)}</b> ${txt}</span>`;
 }
 function gauge(b) {
   const p = b.price, lo = Math.min(b.bot, p == null ? b.bot : p), hi = Math.max(b.top, p == null ? b.top : p);
