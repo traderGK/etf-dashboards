@@ -199,8 +199,8 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261202-105053';
-async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '20261202-105053']+)'/); if (m && m[1] !== BUILD && m[1] !== 'dev') location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } catch (e) { } }
+const BUILD = '20261202-105403';
+async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '20261202-105403']+)'/); if (m && m[1] !== BUILD && m[1] !== 'dev') location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
 const fmt = p => p == null ? '—' : p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 0 }) : p >= 10 ? p.toFixed(2) : p.toPrecision(4);
@@ -281,19 +281,25 @@ async function load() {
   const code = localStorage.getItem('gk_trades_code') || '';
   const gate = on => { $('gate').style.display = on ? '' : 'none'; document.querySelectorAll('main > section, main > .stats, main > .bar, main > #meta, main > #log').forEach(e => e.style.visibility = on ? 'hidden' : ''); };
   if (!code) { gate(true); $('status').className = 'pill p-off'; $('statusText').textContent = 'locked'; return; }
-  let s; try {
+  let s, offline = ''; try {
     const r = await fetch(API + '?code=' + encodeURIComponent(code), { cache: 'no-store' });
     if (r.status === 401) { gate(true); $('gmsg').textContent = 'This code does not open the boxes page'; $('status').className = 'pill p-off'; $('statusText').textContent = 'locked'; return; }
     if (r.status !== 200) throw new Error('status ' + r.status);
-    s = await r.json();
-  } catch (e) { $('status').className = 'pill p-bad'; $('statusText').textContent = 'no connection'; return; }
+    s = await r.json(); try { localStorage.setItem('ba.last', JSON.stringify(s)); } catch (e) { }
+  } catch (e) {
+    // could not reach the server: say why, and show the last copy this device saved
+    offline = String(e && e.message || e).slice(0, 80);
+    try { s = JSON.parse(localStorage.getItem('ba.last') || 'null'); } catch (e2) { s = null; }
+    if (!s) { gate(false); $('status').className = 'pill p-bad'; $('statusText').textContent = 'no connection'; $('err').innerHTML = `<div class="err"><b>Could not load your boxes (${esc(offline)}).</b> Check the internet connection or VPN on this device, then reload.</div>`; return; }
+  }
   gate(false);
   const silent = Date.now() - (s.pushedAt || 0) > 20 * 60e3; s.now = Date.now(); s.tickMs = s.tickMs || 30e3;
   const stale = silent || !s.meta.lastTick || s.now - s.meta.lastTick > 21 * 60e3;
   $('status').className = 'pill ' + (s.off ? 'p-off' : (!s.meta.connected || stale) ? 'p-bad' : 'p-ok');
-  $('statusText').textContent = silent ? 'Mac not reporting' : s.off ? 'switched off' : !s.meta.connected ? 'TradingView not reachable' : stale ? 'not checking' : 'watching';
+  $('statusText').textContent = offline ? 'no connection' : silent ? 'Mac not reporting' : s.off ? 'switched off' : !s.meta.connected ? 'TradingView not reachable' : stale ? 'not checking' : 'watching';
   
-  $('err').innerHTML = s.meta.error && !s.off ? `<div class="err"><b>${esc(s.meta.error)}.</b> Check TradingView on the Mac Studio.</div>` : '';
+  if (offline) $('status').className = 'pill p-bad';
+  $('err').innerHTML = offline ? `<div class="err"><b>Could not load the latest boxes (${esc(offline)}).</b> Showing the copy this device saved ${ago(s.pushedAt, Date.now())}.</div>` : s.meta.error && !s.off ? `<div class="err"><b>${esc(s.meta.error)}.</b> Check TradingView on the Mac Studio.</div>` : '';
   const open = s.boxes.filter(b => !b.expired), lines = s.boxes.flatMap(b => b.lines.filter(l => l.ok));
   $('sBoxes').textContent = open.length; $('sIn').textContent = open.filter(b => b.inside).length;
   $('sLive').textContent = lines.filter(l => l.state === 'armed').length; $('sFired').textContent = lines.reduce((a, l) => a + (l.fires || 0), 0);
