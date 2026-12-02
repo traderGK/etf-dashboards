@@ -191,23 +191,6 @@
   <h2>Activity</h2>
   <div class="feed" id="log"></div>
 
-  <details>
-    <summary>How to write a box</summary>
-    <div class="how">
-      <div>Draw a rectangle with a <b>white border</b>. Other colours are ignored.</div>
-      <div>One line per alert: <code>5m zone 3</code> <code>15m zone 2+3</code> <code>dbsi 5m</code> <code>1h zone 2</code> <code>5m moneyflow</code></div>
-      <div><code>moneyflow</code> (or <code>mf</code>): money flow crossing into green for a long box, into red for a short box.</div>
-      <div><code>2d vwap</code>: VWAP crossing up for a long box, crossing down for a short box, at the level set in the GK script.</div>
-      <div><code>zone 2+3</code> wires two separate alerts: one for the zone 2 dot and one for the zone 3 dot.</div>
-      <div>Spelling does not have to be exact: <code>dbsi5m</code>, <code>mnyflow 15</code>, <code>vwpa 4h</code>, <code>5m dbsi 15m zone 3</code> all work. A word it cannot place is shown in red.</div>
-      <div>Box below price = long. Box above price = short.</div>
-      <div>Price already inside? Add <code>long</code> or <code>short</code>.</div>
-      <div>The alert is wired when price enters the box and fires once, on candle close.</div>
-      <div>It stays valid until the right edge of the box.</div>
-      <div>Wired again only after price left the box and came back, at most twice.</div>
-      <div>Move or resize the box and it counts as a new box.</div>
-    </div>
-  </details>
   <footer id="foot"></footer>
 </main>
 <script>
