@@ -129,6 +129,7 @@
   .c-waiting .cd { background:var(--dim); opacity:.7; }
   .cd.tri { width:6px; height:5px; border-radius:0; clip-path:polygon(50% 0, 100% 100%, 0 100%); } .cd.tri.dn { clip-path:polygon(0 0, 100% 0, 50% 100%); }
   .c-waiting .cd.tri { background:var(--ink); opacity:.28; }
+  .chip.c-waiting { font-size:9px; font-weight:400; padding:0 6px; opacity:.6; border-color:transparent; background:transparent; } .chip.c-waiting b { color:var(--mute); font-weight:450; }   /* waiting = quiet; it lights up when wired */
   .c-armed .cd.tri { box-shadow:none; animation:triglow 1.6s ease-in-out infinite; }
   @keyframes triglow { 0%, 100% { opacity:1; transform:scale(1.15); } 50% { opacity:.35; transform:scale(.9); } }
   @media (prefers-reduced-motion: reduce) { .c-armed .cd.tri { animation:none !important; } }
@@ -166,7 +167,7 @@
     .mid { flex-direction:column-reverse; align-items:stretch; justify-content:space-between; gap:2px; }
     .mid .gauge { flex:0 0 auto; width:138px; height:104px; align-self:center; }
     .mid .chips { flex:0 0 auto; flex-direction:row; flex-wrap:wrap; align-items:flex-start; gap:3px 4px; align-self:stretch; padding-bottom:0; }   /* alerts side by side where they fit: keeps every tile short */
-    .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; }   /* no room for the end date next to two prices */
+    .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting { font-size:8px; padding:0 3px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; }   /* no room for the end date next to two prices */
     .sym, .top .p { font-size:14px; } .top { gap:5px; } .top .till i { display:none; }
     /* phone: the grid matters most, so everything above it is squeezed into a few thin rows */
     main { padding-top:12px; }
@@ -237,7 +238,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-082748';
+const BUILD = '20261203-083428';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -343,7 +344,7 @@ async function load() {
   const open = s.boxes.filter(b => !b.expired), lines = s.boxes.flatMap(b => b.lines.filter(l => l.ok));
   $('sBoxes').textContent = open.length; $('sIn').textContent = open.filter(b => b.inside).length;
   $('sLive').textContent = lines.filter(l => l.state === 'armed').length; $('sFired').textContent = lines.reduce((a, l) => a + (l.fires || 0), 0);
-  $('meta').textContent = (s.atrBreak === undefined ? '' : `ATR break ${s.atrBreak ? 'on' : 'off'} · `) + `Sent by the Mac ${ago(s.pushedAt, s.now)} · prices checked ${ago(s.meta.lastTick, s.now)} · drawings read ${ago(s.meta.lastScan, s.now)}` + (s.meta.liveSym ? ` · chart on screen: ${s.meta.liveSym.split(':').pop()}` : '');
+  $('meta').textContent = (s.atrBreak === undefined ? '' : `ATR break ${s.atrBreak ? 'on, ' + (+s.atrMult || 1) + ' ATR' : 'off'} · `) + `Sent by the Mac ${ago(s.pushedAt, s.now)} · prices checked ${ago(s.meta.lastTick, s.now)} · drawings read ${ago(s.meta.lastScan, s.now)}` + (s.meta.liveSym ? ` · chart on screen: ${s.meta.liveSym.split(':').pop()}` : '');
   last = s; renderBoxes();
   $('log').innerHTML = s.log.length ? s.log.map(l => { const [k, t] = kind(l.msg); return `<div class="ev"><time class="num">${clock(l.t)}</time><span class="tag t-${k}">${t}</span><span>${l.sym ? `<b>${esc(l.sym.split(':').pop())}</b>` : ''}${esc(l.msg)}</span></div>`; }).join('') : '<div class="empty">Nothing yet.</div>';
   $('foot').textContent = 'Box Alerts · reads the white boxes on your TradingView layout · read-only copy from the Mac Studio · refreshes by itself';
