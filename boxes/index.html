@@ -66,6 +66,20 @@
   button.stat.on { border-color:var(--teal); box-shadow:0 0 0 1px var(--teal) inset; }
   button.stat.warm.on { border-color:var(--amber); box-shadow:0 0 0 1px var(--amber) inset; }
   .bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 12px; }
+  /* find a ticker: a small search pill; the tile it finds gets a gold "target lock" (corner brackets snap in, then breathe), all other tiles step back */
+  .findw { position:relative; flex:none; width:150px; height:30px; }
+  .find { position:absolute; right:0; top:0; width:100%; height:30px; box-sizing:border-box; border:1px solid var(--line2); border-radius:999px; background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237d8794' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.6 10.6 14 14'/%3E%3C/svg%3E") 8px 50%/14px 14px no-repeat; color:var(--ink); font:inherit; font-size:16px; font-weight:600; padding:0 10px 0 28px; text-transform:uppercase; outline:0; -webkit-appearance:none; appearance:none; transition:width .18s ease, border-color .18s ease; z-index:4; }
+  .find::placeholder { color:var(--dim); font-weight:400; text-transform:none; font-size:13px; } .find::-webkit-search-cancel-button { -webkit-appearance:none; }
+  .find:focus, .find.has { border-color:#d4af37; } .find.miss { border-color:var(--red); }
+  .boxes.finding .box:not(.found) { opacity:.28; transition:opacity .25s; }
+  .box.found { border-color:rgba(212,175,55,.55); } .box.found .sym, .box.found .top .p { opacity:1 !important; } .box.found .sym { color:#f0cf5a; }
+  .box.found::after { content:""; position:absolute; inset:4px; z-index:3; pointer-events:none; border-radius:7px;
+    background:linear-gradient(#f0cf5a,#f0cf5a) left top/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) left top/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) right top/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) right top/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) left bottom/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) left bottom/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) right bottom/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) right bottom/2px 16px;
+    background-repeat:no-repeat; -webkit-animation:lockin .45s cubic-bezier(.2,.9,.3,1.2) both, lockbreathe 1.6s ease-in-out .45s infinite; animation:lockin .45s cubic-bezier(.2,.9,.3,1.2) both, lockbreathe 1.6s ease-in-out .45s infinite; }
+  @-webkit-keyframes lockin { 0% { -webkit-transform:scale(1.35); opacity:0; } 100% { -webkit-transform:scale(1); opacity:1; } }
+  @keyframes lockin { 0% { transform:scale(1.35); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+  @-webkit-keyframes lockbreathe { 0%, 100% { opacity:1; -webkit-filter:drop-shadow(0 0 0 rgba(240,207,90,0)); } 50% { opacity:.55; -webkit-filter:drop-shadow(0 0 5px rgba(240,207,90,.9)); } }
+  @keyframes lockbreathe { 0%, 100% { opacity:1; filter:drop-shadow(0 0 0 rgba(240,207,90,0)); } 50% { opacity:.55; filter:drop-shadow(0 0 5px rgba(240,207,90,.9)); } }
   .seg { display:inline-flex; background:var(--panel); border:1px solid var(--line2); border-radius:10px; padding:3px; gap:2px; }
   .seg button { border:0; background:transparent; color:var(--mute); padding:5px 12px; border-radius:7px; font-size:13px; }
   .seg button:hover { color:var(--ink); }
@@ -219,6 +233,8 @@
     .sub { font-size:10.5px; margin-top:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     h2 { margin:18px 0 0; height:0; overflow:hidden; } h2.far { margin:34px 0 11px; height:auto; overflow:visible; }
     .bar { gap:8px; margin-bottom:14px; flex-wrap:nowrap; } .bar .showing { display:none; }
+    .bar { position:relative; } .findw { width:30px; margin-left:auto; } .find { padding:0 0 0 28px; } .find:focus, .find.has { width:132px; padding-right:10px; }   /* phone: just the magnifier; it opens to the left when tapped */
+
     .seg button { padding:4px 8px; font-size:12px; white-space:nowrap; } .seg .n { margin-left:2px; }
     .mid .gauge { height:92px; }
   }
@@ -265,6 +281,7 @@
     </div>
     <label class="switch" title="Show or hide boxes that are closed (right edge reached)"><input type="checkbox" id="hist"><span class="track"><span class="knob"></span></span><span>Closed<span class="kl"> boxes</span> <span class="num" id="nHist" style="opacity:.6"></span></span></label>
     <span class="showing" id="showing"></span>
+    <span class="findw"><input class="find" id="find" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Find ticker" aria-label="Find a ticker"></span>
   </div>
   <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div></div>
 
@@ -277,7 +294,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-181253';
+const BUILD = '20261203-181526';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -361,6 +378,7 @@ function renderBoxes() {
     : '<div class="empty"><strong>No boxes yet</strong>Draw a white rectangle on your chart, type for example “5m zone 3” in it, and it will show up here.</div>';
   // day change sits next to the price; if on any tile it does not fit there (two prices overnight), ALL tiles show it under the ticker, so the grid stays even
   const bx = $('boxes'); bx.classList.remove('chgdown');
+  applyFind(false);
   if ([...bx.querySelectorAll('.top')].some(t => { const c = t.querySelector('.chg'); if (!c) return false; const tl = t.querySelector('.till'), lim = tl && getComputedStyle(tl).position !== 'absolute' ? tl.getBoundingClientRect().left : t.getBoundingClientRect().right; return c.getBoundingClientRect().right > lim + 0.5; })) bx.classList.add('chgdown');
 }
 const LOGF = { all: () => true, in: m => /entered the box|left the box/.test(m), live: m => /alert (wired|removed|stopped)/.test(m), fired: m => /FIRED/.test(m) };
@@ -370,6 +388,17 @@ function renderLog() {
   $('logTitle').textContent = LNAME[F.view];
   $('log').innerHTML = rows.length ? rows.map(l => { const [k, t] = kind(l.msg); return `<div class="ev"><time class="num">${clock(l.t)}</time><span class="tag t-${k}">${t}</span><span>${l.sym ? `<b>${esc(l.sym.replace(/[A-Z0-9_]+:/g, ''))}</b>` : ''}${esc(l.msg)}</span></div>`; }).join('') : `<div class="empty">${F.view === 'all' ? 'Nothing yet.' : 'Nothing of this kind yet. Tap the box again to see everything.'}</div>`;
 }
+// --- find a ticker ---
+let findQ = '';
+function applyFind(scroll) {
+  const bx = $('boxes'), inp = $('find'), q = findQ.trim().toUpperCase(); let hits = [];
+  if (q) { const tiles = [...bx.querySelectorAll('.box')], nm = t => (t.querySelector('.sym') || {}).textContent || ''; hits = tiles.filter(t => nm(t).toUpperCase().startsWith(q)); if (!hits.length) hits = tiles.filter(t => nm(t).toUpperCase().includes(q)); }
+  bx.querySelectorAll('.box.found').forEach(t => { if (!hits.includes(t)) t.classList.remove('found'); }); hits.forEach(t => t.classList.add('found'));
+  bx.classList.toggle('finding', hits.length > 0); inp.classList.toggle('has', !!q); inp.classList.toggle('miss', !!q && !hits.length);
+  if (scroll && hits.length) { const t = hits[0], r = t.getBoundingClientRect(), br = bx.getBoundingClientRect(); if (bx.scrollHeight > bx.clientHeight + 2) bx.scrollTo({ top: bx.scrollTop + r.top - br.top - (bx.clientHeight - r.height) / 2, behavior: 'smooth' }); else t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+$('find').addEventListener('input', e => { findQ = e.target.value; applyFind(true); });
+$('find').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = findQ = ''; applyFind(false); e.target.blur(); } });
 function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); renderLog(); }
 async function load() {
   const code = localStorage.getItem('gk_trades_code') || '';
