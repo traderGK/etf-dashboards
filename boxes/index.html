@@ -245,7 +245,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-113719';
+const BUILD = '20261203-114007';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -284,7 +284,7 @@ function gauge(b) {
   h += `<div class="band" style="top:${t}%;height:${BH}%"></div><div class="dim" style="top:${t}%;height:${BH}%"></div><span class="lv num" style="top:${t}%">${fmt(b.top)}</span><span class="lv num" style="top:${bt}%">${fmt(b.bot)}</span>`;
   if (p != null) {
     h += `<div class="mark" style="top:${yp}%"></div>`;
-    h += `<span class="pct num" style="top:${yp}%">${inBox ? 'in box' : dPct.toFixed(1) + '%'}</span>`;
+    h += `<span class="pct num" style="top:${yp}%">${inBox ? '' : dPct.toFixed(1) + '%'}</span>`;
   }
   return `<div class="gauge" title="The block is your box, the white dot is the price now. The further the dot is from the box, the bigger the distance in percent (log scale: 1%, 3%, 10%, 25% are roughly evenly spaced).">${h}</div>`;
 }
