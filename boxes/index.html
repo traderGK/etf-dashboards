@@ -221,6 +221,7 @@
 </g></symbol></svg>
   <div class="scope" aria-hidden="true"><svg><use href="#scopeArt"/></svg></div>
   <a class="home" href="https://tradergk.com/" title="Back to tradergk.com">TRADER<span>GK</span></a>
+  <svg class="heart" viewBox="0 0 64 58" width="46" height="42" aria-label="elif" style="display:block;margin:-4px auto 10px"><path d="M32 56 C12 40 2 29 2 17 C2 8 9 2 17 2 C23 2 29 5 32 11 C35 5 41 2 47 2 C55 2 62 8 62 17 C62 29 52 40 32 56Z" fill="#e5283c"/><text x="32" y="29" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#fff">elif</text></svg>
   <header>
     <img class="logo" src="icon.png" alt="GK logo" title="Refresh" role="button" style="cursor:pointer" onclick="location.reload()">
     <div class="brand" title="Refresh" role="button" style="cursor:pointer" onclick="location.reload()"><h1>Box Alerts</h1><p>GK Sniper Tools · alerts only where your boxes are</p></div>
@@ -266,7 +267,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-144343';
+const BUILD = '20261203-144547';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
