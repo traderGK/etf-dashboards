@@ -199,13 +199,13 @@
     .mid { flex-direction:row; align-items:flex-end; justify-content:space-between; gap:2px; }
     .box { padding-right:6px; }
     .mid .gauge { flex:0 0 96px; width:96px; height:104px; align-self:center; }
-    .mid .band { left:54.2%; width:39.6%; } .mid .gap, .mid .mark { left:62.1%; } .mid .gauge > .pct { left:calc(62.1% + 8px); font-size:10px; }
-    .box.vis .mid .gap, .box.vis .mid .mark { left:85.9%; } .box.vis .mid .gauge > .pct { left:auto; right:calc(14.1% + 8px); }   /* visited: the dot sits far right, so its percent goes on the left of the dot */
-    .mid .dim { left:calc(54.2% - 6px); width:4px; } .mid .lv { right:calc(45.8% + 8px); font-size:7px; }
+    .mid .band { left:46%; width:47.8%; } .mid .gap, .mid .mark { left:55.6%; } .mid .gauge > .pct { left:calc(55.6% + 8px); font-size:10px; }
+    .box.vis .mid .gap, .box.vis .mid .mark { left:84.2%; } .box.vis .mid .gauge > .pct { left:auto; right:calc(15.8% + 8px); }   /* visited: the dot sits far right, so its percent goes on the left of the dot */
+    .mid .dim { left:calc(46% - 6px); width:4px; } .mid .lv { right:calc(54% + 8px); font-size:7px; }
     .mid .chips .chip { max-width:none; overflow:visible; }
     .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
     .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting, .mid .chip.c-armed, .mid .chip.c-fired { font-size:8px; padding:0 3px; gap:2px; } .mid .chip.c-fired .n { font-size:6.5px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .top .chg { font-size:9px; letter-spacing:-.02em; } .chgdown .top .chg { position:absolute; left:11px; top:29px; font-size:10px; }   /* phone: no room beside two prices, so the day change sits just under the ticker */ .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
-    .sym, .top .p { font-size:13px; } .top { gap:4px; } .top .p { margin-left:1px; } .top .till, .top .px ~ .till { display:block; position:absolute; right:10px; top:30px; margin:0; max-width:calc(100% - 64px); font-size:9px; opacity:1; color:#7d8794; background:var(--panel); padding:0 0 0 4px; z-index:1; } .top .till .yr { display:none; }   /* phone: visits + end date get their own row, right of the day change */ .box.short .top, .box.none .top { margin-bottom:15px; }   /* box drawn at the top of the tile: keep it clear of that second row */
+    .sym, .top .p { font-size:13px; } .top { gap:4px; } .top .p { margin-left:1px; } .top .till, .top .px ~ .till { display:block; position:absolute; right:7px; top:auto; bottom:4px; margin:0; max-width:calc(100% - 20px); font-size:7.5px; opacity:1; color:#6f7885; background:none; padding:0; z-index:1; } .top .till .yr { display:none; }   /* phone: visits + end date get their own row, right of the day change */ .chgdown .box.short .top, .chgdown .box.none .top { margin-bottom:15px; } .box { padding-bottom:16px; }   /* bottom right corner holds the visits + end date line */   /* box drawn at the top of the tile: keep it clear of that second row */
     /* phone: the grid matters most, so everything above it is squeezed into a few thin rows */
     main { padding-top:12px; }
     .scope { width:400px; height:400px; right:-150px; top:-150px; }
@@ -276,7 +276,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-170516';
+const BUILD = '20261203-170721';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
