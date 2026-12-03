@@ -118,9 +118,7 @@
   /* once the dot is in (or through) the box, the line and dot jump from 30% to 70% of the box width: a small visible "it arrived" shift */
   .box.in .gap, .box.in .mark { left:53.2%; } .box.in .gauge > .pct { left:calc(53.2% + 11px); }
   .box.in .mid .gap, .box.in .mid .mark { left:74.9%; } .box.in .mid .gauge > .pct { left:calc(74.9% + 9px); }
-  /* price went right THROUGH the box (long: under the bottom, short: over the top): the side line glows and gets thicker, and the yellow tile border flashes */
-  .box.thru { animation:tileflash 1.3s ease-in-out infinite; }
-  @keyframes tileflash { 0%, 100% { border-color:rgba(240,178,74,.22); box-shadow:0 0 0 1px rgba(240,178,74,.05); } 50% { border-color:#f0b24a; box-shadow:0 0 0 1px rgba(240,178,74,.65), 0 0 16px rgba(240,178,74,.4); } }
+  /* price went right THROUGH the box (long: under the bottom, short: over the top): only the side line glows and gets thicker; the yellow tile border stays steady (GK: flashing it too was too much) */
   .box.long.thru::before { animation:sideL 1.3s ease-in-out infinite; } .box.short.thru::before { animation:sideS 1.3s ease-in-out infinite; }
   @keyframes sideL { 0%, 100% { width:3px; box-shadow:0 0 0 0 rgba(18,178,140,0); } 50% { width:6px; box-shadow:0 0 18px 7px rgba(18,178,140,.8); } }
   @keyframes sideS { 0%, 100% { width:3px; box-shadow:0 0 0 0 rgba(242,54,69,0); } 50% { width:6px; box-shadow:0 0 18px 7px rgba(242,54,69,.8); } }
@@ -257,7 +255,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-121636';
+const BUILD = '20261203-121835';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
