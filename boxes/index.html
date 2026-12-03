@@ -256,7 +256,7 @@
   </div>
   <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div></div>
 
-  <h2 class="far">Activity</h2>
+  <h2 class="far" id="logTitle">Activity</h2>
   <div class="feed" id="log"></div>
 
   <footer id="foot"></footer>
@@ -265,7 +265,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-142721';
+const BUILD = '20261203-143155';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -347,7 +347,14 @@ function renderBoxes() {
     : s.boxes.length ? '<div class="empty"><strong>Nothing here right now</strong>No box matches this filter at the moment.</div>'
     : '<div class="empty"><strong>No boxes yet</strong>Draw a white rectangle on your chart, type for example “5m zone 3” in it, and it will show up here.</div>';
 }
-function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); }
+const LOGF = { all: () => true, in: m => /entered the box|left the box/.test(m), live: m => /alert (wired|removed|stopped)/.test(m), fired: m => /FIRED/.test(m) };
+const LNAME = { all: 'Activity', in: 'Activity · price in and out of boxes', live: 'Activity · wired alerts', fired: 'Activity · fired alerts' };
+function renderLog() {
+  const s = last; if (!s) return; const rows = s.log.filter(l => LOGF[F.view](l.msg));
+  $('logTitle').textContent = LNAME[F.view];
+  $('log').innerHTML = rows.length ? rows.map(l => { const [k, t] = kind(l.msg); return `<div class="ev"><time class="num">${clock(l.t)}</time><span class="tag t-${k}">${t}</span><span>${l.sym ? `<b>${esc(l.sym.split(':').pop())}</b>` : ''}${esc(l.msg)}</span></div>`; }).join('') : `<div class="empty">${F.view === 'all' ? 'Nothing yet.' : 'Nothing of this kind yet. Tap the box again to see everything.'}</div>`;
+}
+function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); renderLog(); }
 async function load() {
   const code = localStorage.getItem('gk_trades_code') || '';
   const gate = on => { $('gate').style.display = on ? '' : 'none'; document.querySelectorAll('main > section, main > .stats, main > .bar, main > #meta, main > #log').forEach(e => e.style.visibility = on ? 'hidden' : ''); };
@@ -376,7 +383,7 @@ async function load() {
   $('sLive').textContent = lines.filter(l => l.state === 'armed').length; $('sFired').textContent = lines.reduce((a, l) => a + (l.fires || 0), 0);
   $('meta').textContent = (s.atrBreak === undefined ? '' : `ATR break ${s.atrBreak ? 'on, ' + (+s.atrMult || 1) + ' ATR' : 'off'} · `) + `Sent by the Mac ${ago(s.pushedAt, s.now)} · prices checked ${ago(s.meta.lastTick, s.now)} · drawings read ${ago(s.meta.lastScan, s.now)}` + (s.meta.liveSym ? ` · chart on screen: ${s.meta.liveSym.split(':').pop()}` : '');
   last = s; renderBoxes();
-  $('log').innerHTML = s.log.length ? s.log.map(l => { const [k, t] = kind(l.msg); return `<div class="ev"><time class="num">${clock(l.t)}</time><span class="tag t-${k}">${t}</span><span>${l.sym ? `<b>${esc(l.sym.split(':').pop())}</b>` : ''}${esc(l.msg)}</span></div>`; }).join('') : '<div class="empty">Nothing yet.</div>';
+  renderLog();
   $('foot').textContent = 'Box Alerts · reads the white boxes on your TradingView layout · read-only copy from the Mac Studio · refreshes by itself';
 }
 $('lock').onclick = () => { localStorage.removeItem('gk_trades_code'); load(); };
