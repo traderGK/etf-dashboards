@@ -119,7 +119,7 @@
   .mid .gauge > .pct { left:calc(56.4% + 9px); }
   .dim { position:absolute; left:calc(49% - 9px); width:5px; box-sizing:border-box; border:1px solid var(--dim); border-right:0; }
   .dim { display:none; } .lv.lt { transform:translateY(-92%); } .lv.lb { transform:translateY(-8%); }   /* box prices sit right next to the box: top one just above its top edge, bottom one just below its bottom edge */
-  .lv { position:absolute; right:calc(51% + 5px); transform:translateY(-50%); font-size:10.5px; color:var(--mute); white-space:nowrap; }
+  .lv { position:absolute; right:calc(51% + 5px); transform:translateY(-50%); font-size:9.5px; color:var(--mute); white-space:nowrap; }
   .mid .chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   .rail { display:none; }
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
@@ -201,7 +201,7 @@
     .mid .gauge { flex:0 0 96px; width:96px; height:104px; align-self:center; }
     .mid .band { left:54.2%; width:39.6%; } .mid .gap, .mid .mark { left:62.1%; } .mid .gauge > .pct { left:calc(62.1% + 8px); font-size:10px; }
     .box.vis .mid .gap, .box.vis .mid .mark { left:85.9%; } .box.vis .mid .gauge > .pct { left:auto; right:calc(14.1% + 8px); }   /* visited: the dot sits far right, so its percent goes on the left of the dot */
-    .mid .dim { left:calc(54.2% - 8px); } .mid .lv { right:calc(45.8% + 4px); font-size:8.5px; }
+    .mid .dim { left:calc(54.2% - 8px); } .mid .lv { right:calc(45.8% + 4px); font-size:7.5px; }
     .mid .chips .chip { max-width:none; overflow:visible; }
     .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
     .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting, .mid .chip.c-armed, .mid .chip.c-fired { font-size:8px; padding:0 3px; gap:2px; } .mid .chip.c-fired .n { font-size:6.5px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .top .chg { font-size:9px; letter-spacing:-.02em; } .chgdown .top .chg { position:absolute; left:11px; top:29px; font-size:10px; }   /* phone: no room beside two prices, so the day change sits just under the ticker */ .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
@@ -276,7 +276,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-170300';
+const BUILD = '20261203-170402';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
