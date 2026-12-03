@@ -123,6 +123,7 @@
   .rail { display:none; }
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
   .long .band { background:rgba(18,178,140,.3); border:1px solid var(--teal); } .short .band { background:rgba(242,54,69,.28); border:1px solid var(--red); }
+  .box:not(.in):not(.hot) .band { opacity:.42; }   /* quiet boxes: fainter price box, so the active ones stand out */
   .none .band, .closed .band { background:rgba(255,255,255,.1); border:1px solid var(--dim); }
   /* once the dot is in (or through) the box, the line and dot jump from 30% to 70% of the box width: a small visible "it arrived" shift */
   .box.vis .gap , .box.vis .mark { left:53.2%; } .box.vis .gauge > .pct { left:calc(53.2% + 11px); }
@@ -265,7 +266,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-144244';
+const BUILD = '20261203-144343';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
