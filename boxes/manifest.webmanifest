@@ -1,0 +1,10 @@
+{
+  "name": "Box Alerts",
+  "short_name": "Boxes",
+  "start_url": "/boxes/",
+  "scope": "/boxes/",
+  "display": "standalone",
+  "background_color": "#070b10",
+  "theme_color": "#070b10",
+  "icons": [{ "src": "/icon.png", "sizes": "any", "type": "image/png", "purpose": "any" }]
+}
