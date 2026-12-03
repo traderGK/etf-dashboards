@@ -115,6 +115,11 @@
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
   .long .band { background:rgba(18,178,140,.3); border:1px solid var(--teal); } .short .band { background:rgba(242,54,69,.28); border:1px solid var(--red); }
   .none .band, .closed .band { background:rgba(255,255,255,.1); border:1px solid var(--dim); }
+  /* price in the box: the small box's edge glows in its own colour; price just left but alerts still live: same glow, slower */
+  .long { --glow:rgba(18,178,140,.8); } .short { --glow:rgba(242,54,69,.8); }
+  .box.in .band { animation:bandglow 1.3s ease-in-out infinite; } .box.hot .band { animation:bandglow 2.8s ease-in-out infinite; }
+  @keyframes bandglow { 0%, 100% { box-shadow:0 0 0 0 transparent; } 50% { box-shadow:0 0 12px 3px var(--glow, rgba(255,255,255,.6)); } }
+  @media (prefers-reduced-motion: reduce) { .box .band { animation:none !important; } }
   .gap { position:absolute; left:49%; width:2px; transform:translateX(-1px); border-radius:1px; background:rgba(255,255,255,.2); }
   .cndl { position:absolute; width:5px; transform:translateX(-50%); border-radius:1.5px; min-height:3px; }
   .cndl::before { content:""; position:absolute; left:2px; width:1px; top:-3px; bottom:-3px; background:inherit; opacity:.9; }
@@ -240,7 +245,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-095552';
+const BUILD = '20261203-112129';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -283,8 +288,8 @@ function gauge(b) {
 function card(b, max) {
   const side = b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none', p = b.price;
   const dist = p == null ? 'no price yet' : p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '% above' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '% below' : 'inside';
-  const inNow = !b.expired && b.inside;
-  return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}"><a class="go" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(b.sym)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.sym)} in TradingView"></a>
+  const inNow = !b.expired && b.inside; const hot = !b.expired && !b.inside && b.lines.some(l => l.ok && l.state === 'armed');
+  return `<div class="box ${side}${inNow ? ' in' : ''}${hot ? ' hot' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}"><a class="go" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(b.sym)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.sym)} in TradingView"></a>
     <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span>${side === 'none' ? '<span class="dir none">OPEN</span>' : ''}${b.sess && b.reg != null ? `<span class="p num" title="last regular-session close">${fmt(b.reg)}</span><span class="px num" title="${b.sess === 'pre' ? 'pre-market price' : 'after-hours price'}">${fmt(p)}</span>` : `<span class="p num">${fmt(p)}</span>`}${typeof b.chg === 'number' && !b.expired ? `<span class="chg num ${b.chg > 0 ? 'up' : b.chg < 0 ? 'dn' : ''}" title="against yesterday's close">${b.chg > 0 ? '+' : b.chg < 0 ? '−' : ''}${Math.abs(b.chg).toFixed(Math.abs(b.chg) >= 10 ? 1 : 2)}%</span>` : ''}<span class="till">${b.visits ? b.visits + ' visit' + (b.visits > 1 ? 's' : '') + ' · ' : ''}<i class="tw">until </i>${b.t1 ? day(b.t1 * 1000) : 'no end'}</span></div>
     ${(st => st ? `<div class="d num"><span></span><span${inNow ? ' class="in"' : ''}>${st}</span></div>` : '')(b.expired ? 'closed' : inNow ? '● in box' : p == null ? dist : '')}
     <div class="mid"><div class="chips">${b.lines.map(l => chip(l, max, side)).join('')}</div>${gauge(b)}</div>
