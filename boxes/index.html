@@ -100,6 +100,7 @@
   .d .in { color:var(--amber); font-weight:650; }
   .gauge { position:relative; height:92px; margin:9px 0 8px; }
   .box { display:flex; flex-direction:column; }
+  .box .go { display:none; }   /* phone only: a tap on a tile opens that chart in the TradingView app */
   .mid { display:flex; align-items:center; gap:4px; margin:2px 0 1px; flex:1 1 auto; }
   .mid .chips { flex:1 1 auto; min-width:0; flex-direction:column; align-items:flex-start; flex-wrap:nowrap; align-self:flex-end; padding-bottom:2px; }
   .mid .gauge { flex:0 0 138px; height:118px; margin:0; }
@@ -167,7 +168,7 @@
     .mid { flex-direction:column-reverse; align-items:stretch; justify-content:space-between; gap:2px; }
     .mid .gauge { flex:0 0 auto; width:138px; height:104px; align-self:center; }
     .mid .chips { flex:0 0 auto; flex-direction:row; flex-wrap:wrap; align-items:flex-start; gap:3px 4px; align-self:stretch; padding-bottom:0; }   /* alerts side by side where they fit: keeps every tile short */
-    .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting { font-size:8px; padding:0 3px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; }   /* no room for the end date next to two prices */
+    .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting { font-size:8px; padding:0 3px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
     .sym, .top .p { font-size:14px; } .top { gap:5px; } .top .till i { display:none; }
     /* phone: the grid matters most, so everything above it is squeezed into a few thin rows */
     main { padding-top:12px; }
@@ -238,7 +239,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-083428';
+const BUILD = '20261203-083702';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -282,7 +283,7 @@ function card(b, max) {
   const side = b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none', p = b.price;
   const dist = p == null ? 'no price yet' : p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '% above' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '% below' : 'inside';
   const inNow = !b.expired && b.inside;
-  return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}">
+  return `<div class="box ${side}${inNow ? ' in' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}"><a class="go" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(b.sym)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.sym)} in TradingView"></a>
     <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span>${side === 'none' ? '<span class="dir none">OPEN</span>' : ''}${b.sess && b.reg != null ? `<span class="p num" title="last regular-session close">${fmt(b.reg)}</span><span class="px num" title="${b.sess === 'pre' ? 'pre-market price' : 'after-hours price'}">${fmt(p)}</span>` : `<span class="p num">${fmt(p)}</span>`}<span class="till">${b.visits ? b.visits + ' visit' + (b.visits > 1 ? 's' : '') + ' · ' : ''}<i class="tw">until </i>${b.t1 ? day(b.t1 * 1000) : 'no end'}</span></div>
     ${(st => st ? `<div class="d num"><span></span><span${inNow ? ' class="in"' : ''}>${st}</span></div>` : '')(b.expired ? 'closed' : inNow ? '● in box' : p == null ? dist : '')}
     <div class="mid"><div class="chips">${b.lines.map(l => chip(l, max, side)).join('')}</div>${gauge(b)}</div>
