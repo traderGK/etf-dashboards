@@ -36,8 +36,8 @@
   .scope svg { width:100%; height:100%; display:block; overflow:visible; }
 
   .home { display:block; width:max-content; margin:0 auto 12px; text-decoration:none; font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; letter-spacing:3px; color:#0b0b0b; background:#d4af37; padding:5px 7px 5px 10px; border-radius:3px; -webkit-tap-highlight-color:transparent; position:relative; z-index:1; font-size:12px; font-weight:800; -webkit-font-smoothing:antialiased; text-shadow:none; } .home span { opacity:.72; } .home:active { opacity:.75; }
-  .heart { overflow:visible; -webkit-filter:drop-shadow(0 0 7px rgba(229,40,60,.75)); filter:drop-shadow(0 0 7px rgba(229,40,60,.75)); animation:heartglow 1.6s ease-in-out infinite; }
-  @keyframes heartglow { 0%, 100% { -webkit-filter:drop-shadow(0 0 3px rgba(229,40,60,.45)); filter:drop-shadow(0 0 3px rgba(229,40,60,.45)); } 50% { -webkit-filter:drop-shadow(0 0 13px rgba(255,60,80,1)); filter:drop-shadow(0 0 13px rgba(255,60,80,1)); } }
+  .heart { overflow:visible; transform-origin:50% 50%; will-change:transform; -webkit-filter:drop-shadow(0 0 7px rgba(229,40,60,.75)); filter:drop-shadow(0 0 7px rgba(229,40,60,.75)); animation:heartglow 1.6s ease-in-out infinite; }
+  @keyframes heartglow { 0%, 100% { -webkit-transform:scale(.88); transform:scale(.88); -webkit-filter:drop-shadow(0 0 3px rgba(229,40,60,.45)); filter:drop-shadow(0 0 3px rgba(229,40,60,.45)); } 50% { -webkit-transform:scale(1.18); transform:scale(1.18); -webkit-filter:drop-shadow(0 0 13px rgba(255,60,80,1)); filter:drop-shadow(0 0 13px rgba(255,60,80,1)); } }
   header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; position:relative; }
   .logo { width:58px; height:58px; border-radius:15px; box-shadow:0 8px 26px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
   .brand h1 { margin:0; font-size:23px; font-weight:700; letter-spacing:-.01em; }
@@ -269,7 +269,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-144657';
+const BUILD = '20261203-144837';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
