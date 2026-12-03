@@ -265,7 +265,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-141929';
+const BUILD = '20261203-142113';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -300,7 +300,7 @@ function gauge(b) {
   // the line always has its full length; only the dot (and its percentage) moves along it
   { const a = above ? t - GAP - LEN : bt, z = above ? t : bt + GAP + LEN; const fr = p == null || inBox || through ? (above ? 100 : 0) : Math.max(0, Math.min(100, (yp - a) / (z - a) * 100)), near = 'rgba(255,255,255,.42)', far = 'rgba(255,255,255,.1)';
     // between the dot and the box = clearer; beyond the dot = fainter
-    h += `<div class="gap" style="top:${a}%;height:${z - a}%;background:linear-gradient(to bottom, ${above ? far : near} ${fr}%, ${above ? near : far} ${fr}%)"></div>`; }
+    if (!inBox) h += `<div class="gap" style="top:${a}%;height:${z - a}%;background:linear-gradient(to bottom, ${above ? far : near} ${fr}%, ${above ? near : far} ${fr}%)"></div>`; }
   h += `<div class="band" style="top:${t}%;height:${BH}%"></div><div class="dim" style="top:${t}%;height:${BH}%"></div><span class="lv num" style="top:${t}%">${fmt(b.top)}</span><span class="lv num" style="top:${bt}%">${fmt(b.bot)}</span>`;
   if (p != null) {
     h += `<div class="mark" style="top:${yp}%"></div>`;
