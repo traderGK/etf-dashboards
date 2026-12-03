@@ -24,16 +24,11 @@
 
   /* sniper scopes in the background: top right behind the header, a second one bottom left */
   main { z-index:0; }
-  .scope { position:absolute; right:-130px; top:-180px; width:540px; height:540px; pointer-events:none; z-index:-1; color:var(--teal); opacity:.42;
-           -webkit-mask-image:radial-gradient(closest-side, #000 55%, rgba(0,0,0,.55) 100%); mask-image:radial-gradient(closest-side, #000 55%, rgba(0,0,0,.55) 100%); }
-  .scope svg { width:100%; height:100%; display:block; overflow:visible; filter:drop-shadow(0 0 6px rgba(18,178,140,.35)); }
-  .scope .spin, .scope2 .spin { transform-origin:260px 260px; animation:scopeturn 240s linear infinite; }
+  .scope { position:absolute; right:-120px; top:-170px; width:520px; height:520px; pointer-events:none; z-index:-1; color:var(--teal); opacity:.34; }
+  .scope svg { width:100%; height:100%; display:block; overflow:visible; }
   .scopeclip { position:absolute; left:-260px; bottom:0; width:640px; height:430px; overflow:hidden; pointer-events:none; z-index:-1; }
-  .scope2 { position:absolute; left:20px; bottom:-130px; width:460px; height:460px; color:#5fd0b4; opacity:.4; transform:rotate(45deg); }
+  .scope2 { position:absolute; left:20px; bottom:-130px; width:460px; height:460px; color:var(--teal); opacity:.3; }
   .scope2 svg { width:100%; height:100%; display:block; }
-  .scope2 .spin { animation-direction:reverse; }
-  @keyframes scopeturn { to { transform:rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .scope .spin, .scope2 .spin { animation:none; } }
 
   header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; position:relative; }
   .logo { width:58px; height:58px; border-radius:15px; box-shadow:0 8px 26px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
@@ -172,7 +167,7 @@
     .sym, .top .p { font-size:14px; } .top { gap:5px; } .top .till i { display:none; }
     /* phone: the grid matters most, so everything above it is squeezed into a few thin rows */
     main { padding-top:12px; }
-    .scope { width:400px; height:400px; right:-150px; top:-150px; opacity:.36; } .scopeclip { left:-200px; width:480px; height:330px; } .scope2 { width:340px; height:340px; bottom:-130px; }
+    .scope { width:400px; height:400px; right:-150px; top:-150px; } .scopeclip { left:-200px; width:480px; height:330px; } .scope2 { width:340px; height:340px; bottom:-130px; }
     header { gap:8px; } .logo { width:32px; height:32px; border-radius:9px; } .brand h1 { font-size:17px; } .brand p { display:none; }
     header .pill { padding:4px 9px; font-size:11.5px; gap:6px; } header button { padding:5px 9px; font-size:12px; border-radius:8px; }
     .switch { gap:6px; font-size:12px; } .track { width:36px; height:21px; border-radius:11px; } .knob { top:2px; left:2px; width:17px; height:17px; } .switch input:checked + .track .knob { left:17px; }
@@ -190,14 +185,8 @@
 <body>
 <main>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="scopeArt" viewBox="0 0 520 520"><g fill="none" stroke="currentColor">
-<circle cx="260" cy="260" r="257" stroke-width="1.5" opacity=".55"/>
-<g class="spin"><circle cx="260" cy="260" r="247" stroke-width="8" stroke-dasharray="1 11.933" opacity=".5"/><circle cx="260" cy="260" r="243" stroke-width="16" stroke-dasharray="2 125.235" opacity=".8"/></g>
-<circle cx="260" cy="260" r="186" stroke="#fff" opacity=".13"/><circle cx="260" cy="260" r="186" stroke-width="5" stroke-dasharray="1 31.463" opacity=".3"/>
-<circle cx="260" cy="260" r="112" opacity=".5"/><circle cx="260" cy="260" r="40" opacity=".6"/>
-<g stroke-width="3.5" opacity=".5" stroke-linecap="round"><path d="M3 260H96M424 260H517M260 3V96M260 424V517"/></g>
-<g opacity=".6"><path d="M96 260H236M284 260H424M260 96V236M260 284V424"/></g>
-<g stroke="none" fill="currentColor" opacity=".75"><circle cx="208" cy="260" r="2.3"/><circle cx="260" cy="208" r="2.3"/><circle cx="184" cy="260" r="2.3"/><circle cx="260" cy="184" r="2.3"/><circle cx="160" cy="260" r="2.3"/><circle cx="260" cy="160" r="2.3"/><circle cx="136" cy="260" r="2.3"/><circle cx="260" cy="136" r="2.3"/><circle cx="312" cy="260" r="2.3"/><circle cx="260" cy="312" r="2.3"/><circle cx="336" cy="260" r="2.3"/><circle cx="260" cy="336" r="2.3"/><circle cx="360" cy="260" r="2.3"/><circle cx="260" cy="360" r="2.3"/><circle cx="384" cy="260" r="2.3"/><circle cx="260" cy="384" r="2.3"/></g>
-<circle cx="260" cy="260" r="11" opacity=".7"/><circle cx="260" cy="260" r="2.6" fill="#f23645" stroke="none"/>
+<circle cx="260" cy="260" r="259"/><circle cx="260" cy="260" r="190"/><circle cx="260" cy="260" r="110" stroke="#fff" opacity=".45"/>
+<path d="M0 260H520M260 0V520" opacity=".9"/>
 </g></symbol></svg>
   <div class="scope" aria-hidden="true"><svg><use href="#scopeArt"/></svg></div>
   <div class="scopeclip" aria-hidden="true"><div class="scope2"><svg><use href="#scopeArt"/></svg></div></div>
@@ -246,7 +235,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-073929';
+const BUILD = '20261203-074034';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
