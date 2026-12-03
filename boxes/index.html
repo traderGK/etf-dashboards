@@ -115,11 +115,14 @@
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
   .long .band { background:rgba(18,178,140,.3); border:1px solid var(--teal); } .short .band { background:rgba(242,54,69,.28); border:1px solid var(--red); }
   .none .band, .closed .band { background:rgba(255,255,255,.1); border:1px solid var(--dim); }
-  /* price in the box: the small box's edge glows in its own colour; price just left but alerts still live: same glow, slower */
-  .long { --glow:rgba(18,178,140,.8); } .short { --glow:rgba(242,54,69,.8); }
-  .box.in .band { animation:bandglow 1.3s ease-in-out infinite; } .box.hot .band { animation:bandglow 2.8s ease-in-out infinite; }
-  @keyframes bandglow { 0%, 100% { box-shadow:0 0 0 0 transparent; } 50% { box-shadow:0 0 12px 3px var(--glow, rgba(255,255,255,.6)); } }
-  @media (prefers-reduced-motion: reduce) { .box .band { animation:none !important; } }
+  /* price in the box: the small box's edge glows in its own colour; price just left but alerts still live: same glow, slower.
+     Literal colours in the keyframes (no var()) and no reduced-motion switch-off: iPhone Safari showed no glow at all otherwise. */
+  .box.in .band { animation:bandglowW 1.3s ease-in-out infinite; } .box.hot .band { animation:bandglowW 2.8s ease-in-out infinite; }
+  .box.long.in .band, .box.long.hot .band { animation-name:bandglowL; } .box.short.in .band, .box.short.hot .band { animation-name:bandglowS; }
+  @keyframes bandglowL { 0%, 100% { box-shadow:0 0 2px 0 rgba(18,178,140,.25); } 50% { box-shadow:0 0 12px 3px rgba(18,178,140,.85); } }
+  @keyframes bandglowS { 0%, 100% { box-shadow:0 0 2px 0 rgba(242,54,69,.25); } 50% { box-shadow:0 0 12px 3px rgba(242,54,69,.85); } }
+  @keyframes bandglowW { 0%, 100% { box-shadow:0 0 2px 0 rgba(255,255,255,.2); } 50% { box-shadow:0 0 12px 3px rgba(255,255,255,.6); } }
+  @media (prefers-reduced-motion: reduce) { .box.long.in .band { animation:none; box-shadow:0 0 10px 2px rgba(18,178,140,.8); } .box.short.in .band { animation:none; box-shadow:0 0 10px 2px rgba(242,54,69,.8); } }
   .gap { position:absolute; left:49%; width:2px; transform:translateX(-1px); border-radius:1px; background:rgba(255,255,255,.2); }
   .cndl { position:absolute; width:5px; transform:translateX(-50%); border-radius:1.5px; min-height:3px; }
   .cndl::before { content:""; position:absolute; left:2px; width:1px; top:-3px; bottom:-3px; background:inherit; opacity:.9; }
@@ -245,7 +248,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-114007';
+const BUILD = '20261203-114209';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
