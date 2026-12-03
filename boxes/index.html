@@ -149,7 +149,7 @@
   .mark { position:absolute; left:49%; width:0; height:0; }
   .mark::after { content:""; position:absolute; left:-5px; top:-5px; width:8px; height:8px; border-radius:50%; background:#fff; border:1px solid #fff; box-shadow:0 0 0 2px rgba(255,255,255,.2); }
   .mark .pct { position:absolute; left:13px; top:-8px; font-size:11.5px; font-weight:650; color:var(--ink); white-space:nowrap; }
-  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; } .chips .col { display:contents; }
   .chip { display:inline-flex; align-items:center; gap:5px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600; border:1px solid var(--line2); color:var(--mute); background:var(--panel2); white-space:nowrap; }
   .chip b { color:var(--ink); font-weight:650; }
   .cd { width:6px; height:6px; border-radius:50%; background:currentColor; flex:none; }
@@ -194,7 +194,7 @@
     .sbar i { position:absolute; left:0; width:100%; min-height:28px; border-radius:3px; background:var(--mute); }
     .mid { flex-direction:column-reverse; align-items:stretch; justify-content:space-between; gap:2px; }
     .mid .gauge { flex:0 0 auto; width:138px; height:104px; align-self:center; }
-    .mid .chips { flex:0 0 auto; flex-direction:row; flex-wrap:wrap; align-items:flex-start; gap:3px 4px; align-self:stretch; padding-bottom:0; }   /* alerts side by side where they fit: keeps every tile short */
+    .mid .chips { flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr; align-items:end; gap:0 6px; align-self:stretch; padding-bottom:0; margin-top:4px; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
     .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting, .mid .chip.c-armed, .mid .chip.c-fired { font-size:8px; padding:0 4px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .top .chg { position:absolute; left:11px; top:29px; font-size:10.5px; }   /* phone: no room beside two prices, so the day change sits just under the ticker */ .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
     .sym, .top .p { font-size:14px; } .top { gap:5px; } .top .till, .top .px ~ .till { display:block; position:absolute; right:10px; top:30px; margin:0; max-width:calc(100% - 64px); font-size:9px; opacity:1; color:#7d8794; background:var(--panel); padding:0 0 0 4px; z-index:1; } .top .till .yr { display:none; }   /* phone: visits + end date get their own row, right of the day change */ .box.short .top, .box.none .top { margin-bottom:15px; }   /* box drawn at the top of the tile: keep it clear of that second row */
     /* phone: the grid matters most, so everything above it is squeezed into a few thin rows */
@@ -267,7 +267,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-155125';
+const BUILD = '20261203-155856';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -317,7 +317,7 @@ function card(b, max) {
   return `<div class="box ${side}${inNow ? ' in' : ''}${inNow || b.visits > 0 ? ' vis' : ''}${thru ? ' thru' : ''}${hot ? ' hot' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}"><a class="go" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(b.sym)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.sym)} in TradingView"></a>
     <div class="top"><span class="sym">${esc(b.sym.split(':').pop())}</span>${side === 'none' ? '<span class="dir none">OPEN</span>' : ''}${b.sess && b.reg != null ? `<span class="p num" title="last regular-session close">${fmt(b.reg)}</span><span class="px num" title="${b.sess === 'pre' ? 'pre-market price' : 'after-hours price'}">${fmt(p)}</span>` : `<span class="p num">${fmt(p)}</span>`}${typeof b.chg === 'number' && !b.expired ? `<span class="chg num ${b.chg > 0 ? 'up' : b.chg < 0 ? 'dn' : ''}" title="against yesterday's close">${b.chg > 0 ? '+' : b.chg < 0 ? '−' : ''}${Math.abs(b.chg).toFixed(Math.abs(b.chg) >= 10 ? 1 : 2)}%</span>` : ''}<span class="till">${b.visits ? b.visits + ' visit' + (b.visits > 1 ? 's' : '') + ' · ' : ''}<i class="tw">until </i>${b.t1 ? day(b.t1 * 1000).replace(/ (\d{4})$/, '<i class="yr"> $1</i>') : 'no end'}</span></div>
     ${(st => st ? `<div class="d num"><span></span><span${inNow ? ' class="in"' : ''}>${st}</span></div>` : '')(b.expired ? 'closed' : p == null ? dist : '')}
-    <div class="mid"><div class="chips">${b.lines.map(l => chip(l, max, side)).join('')}</div>${gauge(b)}</div>
+    <div class="mid"><div class="chips">${(() => { const L = b.lines.filter(l => !l.ok || /dbsi|vwap/i.test(l.label || '')), Rr = b.lines.filter(l => !L.includes(l)); return [L, Rr].filter(a => a.length).map(a => `<div class="col">${a.map(l => chip(l, max, side)).join('')}</div>`).join(''); })()}</div>${gauge(b)}</div>
     ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
   </div>`;
 }
