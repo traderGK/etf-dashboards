@@ -72,6 +72,7 @@
   .sub { color:var(--mute); font-size:12.5px; margin-top:12px; }
 
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:30px 0 11px; font-weight:650; display:flex; align-items:center; gap:10px; }
+  h2.far { margin-top:58px; }
   h2::after { content:""; flex:1; height:1px; background:var(--line); }
 
   .boxes { display:grid; gap:10px; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-rows:minmax(150px, auto); max-height:630px; overflow-y:auto; padding-right:8px; }
@@ -203,7 +204,7 @@
   </div>
   <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div></div>
 
-  <h2>Activity</h2>
+  <h2 class="far">Activity</h2>
   <div class="feed" id="log"></div>
 
   <footer id="foot"></footer>
@@ -212,7 +213,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-070754';
+const BUILD = '20261203-071727';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -330,9 +331,9 @@ $('hist').onchange = () => { F.hist = $('hist').checked; localStorage.setItem('b
 load(); setInterval(load, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 // always-visible scroll bar for the tile area on phones (phones hide the normal one)
 (() => { const b = $('boxes'), t = $('sbar'), i = t.firstElementChild;
-  const fit = () => { b.style.gridAutoRows = b.style.maxHeight = ''; const f = b.firstElementChild;   // phone: every row as tall as the tallest tile, exactly 3 rows = 6 tiles in view
-    if (!matchMedia('(max-width:540px)').matches || !f || !f.classList.contains('box')) return;
-    const h = Math.max(...[...b.children].map(c => c.offsetHeight)); b.style.gridAutoRows = h + 'px'; b.style.maxHeight = 3 * h + 16 + 'px'; };
+  const fit = () => { b.style.gridAutoRows = b.style.maxHeight = ''; const f = b.firstElementChild;   // every row as tall as the tallest tile; in view: phone 3 rows (2x3), bigger screens 6 rows (4x6)
+    if (!f || !f.classList.contains('box')) return; const rows = matchMedia('(max-width:540px)').matches ? 3 : 6, gap = parseFloat(getComputedStyle(b).rowGap) || 0;
+    const h = Math.max(...[...b.children].map(c => c.offsetHeight)); b.style.gridAutoRows = h + 'px'; b.style.maxHeight = rows * h + (rows - 1) * gap + 'px'; };
   const draw = () => { fit(); const max = b.scrollHeight - b.clientHeight; t.style.visibility = max > 1 ? 'visible' : 'hidden'; if (max <= 1) return;
     const h = Math.max(28, t.clientHeight * b.clientHeight / b.scrollHeight); i.style.height = h + 'px'; i.style.top = (t.clientHeight - h) * b.scrollTop / max + 'px'; };
   const drag = e => { const r = t.getBoundingClientRect(), h = i.offsetHeight; b.scrollTop = (e.clientY - r.top - h / 2) / Math.max(1, r.height - h) * (b.scrollHeight - b.clientHeight); };
