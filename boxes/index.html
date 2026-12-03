@@ -70,6 +70,7 @@
   .findw { position:relative; flex:none; width:150px; height:30px; }
   .find { position:absolute; right:0; top:0; width:100%; height:30px; box-sizing:border-box; border:1px solid var(--line2); border-radius:999px; background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237d8794' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.6 10.6 14 14'/%3E%3C/svg%3E") 8px 50%/14px 14px no-repeat; color:var(--ink); font:inherit; font-size:16px; font-weight:600; padding:0 10px 0 28px; text-transform:uppercase; outline:0; -webkit-appearance:none; appearance:none; transition:width .18s ease, border-color .18s ease; z-index:4; }
   .find::placeholder { color:var(--dim); font-weight:400; text-transform:none; font-size:13px; } .find::-webkit-search-cancel-button { -webkit-appearance:none; }
+  .findx { display:none; position:absolute; right:3px; top:3px; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:var(--panel2); color:var(--ink); font-size:16px; line-height:22px; text-align:center; z-index:5; cursor:pointer; } .findw:focus-within .findx, .find.has ~ .findx { display:block; } .find:focus, .find.has { padding-right:30px !important; }
   .find:focus, .find.has { border-color:#d4af37; } .find.miss { border-color:var(--red); }
   .boxes.finding .box:not(.found) { opacity:.28; transition:opacity .25s; }
   .box.found { border-color:rgba(212,175,55,.55); } .box.found .sym, .box.found .top .p { opacity:1 !important; } .box.found .sym { color:#f0cf5a; }
@@ -281,7 +282,7 @@
     </div>
     <label class="switch" title="Show or hide boxes that are closed (right edge reached)"><input type="checkbox" id="hist"><span class="track"><span class="knob"></span></span><span>Closed<span class="kl"> boxes</span> <span class="num" id="nHist" style="opacity:.6"></span></span></label>
     <span class="showing" id="showing"></span>
-    <span class="findw"><input class="find" id="find" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Find ticker" aria-label="Find a ticker"></span>
+    <span class="findw"><input class="find" id="find" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Find ticker" aria-label="Find a ticker"><button class="findx" id="findx" type="button" aria-label="Close search">×</button></span>
   </div>
   <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div></div>
 
@@ -294,7 +295,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-181526';
+const BUILD = '20261203-183049';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -398,6 +399,10 @@ function applyFind(scroll) {
   if (scroll && hits.length) { const t = hits[0], r = t.getBoundingClientRect(), br = bx.getBoundingClientRect(); if (bx.scrollHeight > bx.clientHeight + 2) bx.scrollTo({ top: bx.scrollTop + r.top - br.top - (bx.clientHeight - r.height) / 2, behavior: 'smooth' }); else t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 $('find').addEventListener('input', e => { findQ = e.target.value; applyFind(true); });
+const closeFind = () => { const i = $('find'); i.value = findQ = ''; applyFind(false); i.blur(); };
+$('findx').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeFind(); });
+// a tap anywhere else also ends the search (scrolling does not)
+document.addEventListener('click', e => { if ((findQ || document.activeElement === $('find')) && !e.target.closest('.findw')) closeFind(); });
 $('find').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = findQ = ''; applyFind(false); e.target.blur(); } });
 function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); renderLog(); }
 async function load() {
