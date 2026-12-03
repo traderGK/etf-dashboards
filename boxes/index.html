@@ -155,7 +155,7 @@
   .chip { display:inline-flex; align-items:center; gap:5px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600; border:1px solid var(--line2); color:var(--mute); background:var(--panel2); white-space:nowrap; }
   .chip b { color:var(--ink); font-weight:650; }
   .cd { width:6px; height:6px; border-radius:50%; background:currentColor; flex:none; }
-  .chip.c-armed { border-color:var(--line2); font-weight:400; } .chip.c-armed b { color:var(--ink); font-weight:450; }   /* wired: same plain oval and font weight as waiting; the yellow triangle marks it */ .c-armed .cd { background:#ffd600; box-shadow:0 0 0 2px rgba(255,214,0,.22); animation:pulse 2s infinite; }
+  .chip.c-armed { border-color:var(--line2); font-weight:400; } .chip.c-armed b, .chip.c-fired b { color:var(--mute); opacity:.75; font-weight:450; }   /* wired: same plain oval and font weight as waiting; the yellow triangle marks it */ .c-armed .cd { background:#ffd600; box-shadow:0 0 0 2px rgba(255,214,0,.22); animation:pulse 2s infinite; }
   .c-waiting .cd { background:var(--dim); opacity:.7; }
   .cd.tri { width:6px; height:5px; border-radius:0; clip-path:polygon(50% 0, 100% 100%, 0 100%); } .cd.tri.dn { clip-path:polygon(0 0, 100% 0, 50% 100%); }
   .c-waiting .cd.tri { background:var(--ink); opacity:.28; }
@@ -275,7 +275,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-164634';
+const BUILD = '20261203-164902';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
