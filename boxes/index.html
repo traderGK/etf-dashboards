@@ -245,7 +245,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-112129';
+const BUILD = '20261203-112419';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -268,14 +268,17 @@ function gauge(b) {
   // Fixed picture: the box sits at one end, the dot's distance along the line is the % distance to the box on a log scale
   // (1% ≈ 18% of the line, 3% ≈ 35%, 10% ≈ 61%, 25% ≈ 83%, 50% or more = full line).
   const p = b.price, inBox = p != null && p <= b.top && p >= b.bot;
-  const above = p == null ? b.side !== 'bear' : p > b.top ? true : p < b.bot ? false : b.side !== 'bear';
+  // a long box always sits at the bottom with the line above it, a short box at the top: the picture never flips.
+  // If price goes right through the box, only the dot moves on, to just past the far edge.
+  const above = b.side === 'bull' ? true : b.side === 'bear' ? false : !(p != null && p < b.bot);
+  const through = p != null && !inBox && (above ? p < b.bot : p > b.top);
   const BH = 31, GAP = 4, LEN = 53, t = above ? 100 - BH - 6 : 6, bt = t + BH;
-  const dPct = p == null || inBox ? 0 : above ? (p / b.top - 1) * 100 : (1 - p / b.bot) * 100;
+  const dPct = p == null || inBox ? 0 : p > b.top ? (p / b.top - 1) * 100 : (1 - p / b.bot) * 100;
   const f = Math.min(1, Math.log(1 + dPct) / Math.log(51));
-  const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
+  const yp = p == null ? null : inBox ? t + (b.top - p) / Math.max(b.top - b.bot, 1e-9) * BH : through ? (above ? bt + 5 + 2 * f : t - 5 - 2 * f) : above ? t - GAP - LEN * f : bt + GAP + LEN * f;
   let h = '';
   // the line always has its full length; only the dot (and its percentage) moves along it
-  { const a = above ? t - GAP - LEN : bt, z = above ? t : bt + GAP + LEN; const fr = p == null || inBox ? (above ? 100 : 0) : Math.max(0, Math.min(100, (yp - a) / (z - a) * 100)), near = 'rgba(255,255,255,.42)', far = 'rgba(255,255,255,.1)';
+  { const a = above ? t - GAP - LEN : bt, z = above ? t : bt + GAP + LEN; const fr = p == null || inBox || through ? (above ? 100 : 0) : Math.max(0, Math.min(100, (yp - a) / (z - a) * 100)), near = 'rgba(255,255,255,.42)', far = 'rgba(255,255,255,.1)';
     // between the dot and the box = clearer; beyond the dot = fainter
     h += `<div class="gap" style="top:${a}%;height:${z - a}%;background:linear-gradient(to bottom, ${above ? far : near} ${fr}%, ${above ? near : far} ${fr}%)"></div>`; }
   h += `<div class="band" style="top:${t}%;height:${BH}%"></div><div class="dim" style="top:${t}%;height:${BH}%"></div><span class="lv num" style="top:${t}%">${fmt(b.top)}</span><span class="lv num" style="top:${bt}%">${fmt(b.bot)}</span>`;
