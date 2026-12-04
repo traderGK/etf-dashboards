@@ -183,6 +183,15 @@
   .c-armed .cd.tri { box-shadow:none; animation:triglow 1.6s ease-in-out infinite; }
   @keyframes triglow { 0%, 100% { opacity:1; transform:scale(1.15); } 50% { opacity:.35; transform:scale(.9); } }
   @media (prefers-reduced-motion: reduce) { .c-armed .cd.tri { animation:none !important; } }
+  /* market strip (GK 2026-12-04): thin, slow, right to left, like a terminal ticker */
+  .tape { position:sticky; top:0; z-index:20; overflow:hidden; white-space:nowrap; background:#05080c; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; font-size:10px; line-height:18px; height:auto; }
+  .tape:empty, .tape .tt:empty { display:none; }
+  .tape .tt { display:inline-block; animation:tape var(--tdur, 60s) linear infinite; will-change:transform; }   /* the strip is there twice in a row: moving half its length loops without a gap */
+  .tape .ti { display:inline-block; margin-right:22px; color:var(--ink); } .tape .ti b { color:var(--mute); font-weight:500; margin-right:5px; } .tape .ti i { font-style:normal; margin-left:5px; color:var(--mute); }
+  .tape .ti i.up { color:#22c08a; } .tape .ti i.dn { color:#f0606c; } .tape .ti s { text-decoration:none; color:var(--dim); font-size:8.5px; margin-left:3px; }
+  @keyframes tape { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .tape .tt { animation:none; padding-left:12px; } }
+
   /* GK 2026-12-04: nothing in the grid blinks, except the green left line of a long box when price went through (below) it.
      Everything else shows its "on" look, steady. */
   .box.in .band, .box.hot .band { animation:none !important; }
@@ -254,6 +263,7 @@
 </style>
 </head>
 <body>
+<div class="tape" id="tape" aria-label="markets"><div class="tt" id="tt"></div></div>
 <main>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="scopeArt" viewBox="0 0 520 520"><g fill="none" stroke="currentColor">
 <circle cx="260" cy="260" r="259"/><circle cx="260" cy="260" r="190"/><circle cx="260" cy="260" r="110" stroke="#fff" opacity=".45"/>
@@ -307,7 +317,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-071750';
+const BUILD = '20261204-072411';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -421,6 +431,15 @@ $('findx').addEventListener('click', e => { e.preventDefault(); e.stopPropagatio
 // a tap anywhere else also ends the search (scrolling does not)
 document.addEventListener('click', e => { if ((findQ || document.activeElement === $('find')) && !e.target.closest('.findw')) closeFind(); });
 $('find').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = findQ = ''; applyFind(false); e.target.blur(); } });
+// market strip: rebuilt only when a number changes, so the scrolling never jumps
+function renderTape(s) {
+  const t = s.tape || [], el = $('tt'); if (!el) return;
+  const nf = (p, n) => p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 2 }) : p >= 10 ? p.toFixed(2) : p.toFixed(n === 'EUR/USD' ? 4 : 2);
+  const html = t.map(x => `<span class="ti"><b>${esc(x.n)}</b>${nf(x.p, x.n)}${x.fut ? '<s>fut</s>' : ''}<i class="${x.c > 0 ? 'up' : x.c < 0 ? 'dn' : ''}">${x.c > 0 ? '+' : x.c < 0 ? '−' : ''}${Math.abs(x.c || 0).toFixed(2)}%</i></span>`).join('');
+  if (el.dataset.h === html && el.dataset.w == innerWidth) return; el.dataset.h = html; el.dataset.w = innerWidth;
+  el.innerHTML = html; const one = el.scrollWidth || 1, n = Math.max(1, Math.ceil(innerWidth / one));   // enough copies to fill a wide screen, then all of it twice
+  el.innerHTML = html.repeat(2 * n); el.style.setProperty('--tdur', Math.max(20, one * n / 40) + 's');   // about 40 pixels a second, whatever the screen
+}
 function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); renderLog(); }
 async function load() {
   const code = localStorage.getItem('gk_trades_code') || '';
@@ -449,6 +468,7 @@ async function load() {
   $('sBoxes').textContent = open.length; $('sIn').textContent = open.filter(b => b.inside).length;
   $('sLive').textContent = lines.filter(l => l.state === 'armed').length; $('sFired').textContent = lines.reduce((a, l) => a + (l.fires || 0), 0);
   $('meta').textContent = (s.atrBreak === undefined ? '' : `ATR break ${s.atrBreak ? 'on, ' + (+s.atrMult || 1) + ' ATR' : 'off'} · `) + `Sent by the Mac ${ago(s.pushedAt, s.now)} · prices checked ${ago(s.meta.lastTick, s.now)} · drawings read ${ago(s.meta.lastScan, s.now)}` + (s.meta.liveSym ? ` · chart on screen: ${s.meta.liveSym.replace(/[A-Z0-9_]+:/g, '')}` : '');
+  try { renderTape(s); } catch (e) { }
   last = s; renderBoxes();
   renderLog();
   $('foot').textContent = 'Box Alerts · reads the white boxes on your TradingView layout · read-only copy from the Mac Studio · refreshes by itself';
