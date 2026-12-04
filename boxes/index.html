@@ -120,6 +120,7 @@
   .top .sx { flex-shrink:0; font-size:8.5px; font-weight:700; letter-spacing:.04em; color:#e0a94a; border:1px solid rgba(224,169,74,.4); border-radius:4px; padding:0 3px; line-height:13px; align-self:center; }
   .top .px { flex-shrink:0; font-size:11px; font-weight:600; color:var(--dim); opacity:.85; white-space:nowrap; align-self:baseline; }
   .top .chg { flex-shrink:0; font-size:10px; font-weight:650; color:var(--mute); white-space:nowrap; } .top .chg.up { color:#22c08a; } .top .chg.dn { color:#f0606c; }
+  .top .chg { position:absolute; top:9px; right:10px; margin:0; z-index:3; } .top.tight .sym, .top.tight .p { font-size:11px !important; letter-spacing:-.02em; } .top { padding-right:50px; }   /* GK 2026-12-04: day % always in the top right corner, green up / red down */
   .top .p { margin-left:4px; font-size:16px; font-weight:700; white-space:nowrap; }
   .d { font-size:12px; color:var(--mute); margin-top:1px; display:flex; justify-content:space-between; gap:8px; white-space:nowrap; }
   .d .in { color:var(--amber); font-weight:650; }
@@ -222,7 +223,7 @@
     .mid .dim { left:calc(46% - 6px); width:4px; } .mid .lv { right:calc(54% + 8px); font-size:7px; }
     .mid .chips .chip { max-width:none; overflow:visible; }
     .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
-    .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting, .mid .chip.c-armed, .mid .chip.c-fired { font-size:8px; padding:0 3px; gap:2px; } .mid .chip.c-fired .n { font-size:6.5px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .top .chg { font-size:9px; letter-spacing:-.02em; } .chgdown .top .chg { position:absolute; left:11px; top:29px; font-size:10px; }   /* phone: no room beside two prices, so the day change sits just under the ticker */ .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
+    .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting, .mid .chip.c-armed, .mid .chip.c-fired { font-size:8px; padding:0 3px; gap:2px; } .mid .chip.c-fired .n { font-size:6.5px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .top .chg { font-size:9px; letter-spacing:-.02em; } .chgdown .top .px { position:absolute; left:11px; top:29px; font-size:10px; }   /* GK 2026-12-04: % stays top right; the pre/after-market price moves under the ticker */   /* phone: no room beside two prices, so the day change sits just under the ticker */ .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
     .sym.lng { font-size:9px !important; letter-spacing:-.03em; } .top .sym.lng ~ .p { font-size:11px; }   /* long names (ratios like ASELS/USDTRY) */
     .sym, .top .p { font-size:13px; } .top { gap:4px; } .top .p { margin-left:1px; } .top .till, .top .px ~ .till { display:block; position:absolute; right:7px; top:auto; bottom:4px; margin:0; max-width:calc(100% - 20px); font-size:6.5px; opacity:.55; color:#6f7885; background:none; padding:0; z-index:1; } .top .till .yr { display:none; }   /* phone: visits + end date get their own row, right of the day change */ .chgdown .box.short .top, .chgdown .box.none .top { margin-bottom:15px; } .box { padding-bottom:16px; }   /* bottom right corner holds the visits + end date line */   /* box drawn at the top of the tile: keep it clear of that second row */
     /* phone: the grid matters most, so everything above it is squeezed into a few thin rows */
@@ -298,7 +299,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-045438';
+const BUILD = '20261204-060643';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -387,7 +388,8 @@ function renderBoxes() {
   // day change sits next to the price; if on any tile it does not fit there (two prices overnight), ALL tiles show it under the ticker, so the grid stays even
   const bx = $('boxes'); bx.classList.remove('chgdown');
   applyFind(false);
-  if ([...bx.querySelectorAll('.top')].some(t => { const c = t.querySelector('.chg'); if (!c) return false; const tl = t.querySelector('.till'), lim = tl && getComputedStyle(tl).position !== 'absolute' ? tl.getBoundingClientRect().left : t.getBoundingClientRect().right; return c.getBoundingClientRect().right > lim + 0.5; })) bx.classList.add('chgdown');
+  if ([...bx.querySelectorAll('.top')].some(t => { const c = t.querySelector('.chg'), x = t.querySelector('.px'); if (!c || !x) return false; return x.getBoundingClientRect().right > c.getBoundingClientRect().left - 4; })) bx.classList.add('chgdown');
+  for (const t of bx.querySelectorAll('.top')) { t.classList.remove('tight'); const c = t.querySelector('.chg'), p = t.querySelector('.p'); if (c && p && p.getBoundingClientRect().right > c.getBoundingClientRect().left - 5) t.classList.add('tight'); }   // long ticker + price would touch the %: that tile's name and price a size smaller
 }
 const LOGF = { all: () => true, in: m => /entered the box|left the box/.test(m), live: m => /alert (wired|removed|stopped)/.test(m), fired: m => /FIRED/.test(m) };
 const LNAME = { all: 'Activity', in: 'Activity · price in and out of boxes', live: 'Activity · wired alerts', fired: 'Activity · fired alerts' };
