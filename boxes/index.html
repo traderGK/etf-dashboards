@@ -85,7 +85,7 @@
   .seg button { border:0; background:transparent; color:var(--mute); padding:5px 12px; border-radius:7px; font-size:13px; }
   .seg button:hover { color:var(--ink); }
   .seg button.on { background:var(--panel2); color:var(--ink); box-shadow:0 0 0 1px var(--line2); }
-  .seg button[data-side="long"].on { color:var(--teal); } .seg button[data-side="short"].on { color:var(--red); } .seg button[data-side="active"].on { color:#e8c547; } .seg button[data-side="profit"].on { color:#5dffc4; }
+  .seg button[data-side="long"].on { color:var(--teal); } .seg button[data-side="short"].on { color:var(--red); } .seg button[data-side="active"].on { color:#e8c547; } .seg button[data-side="profit"].on { color:#5dffc4; } .bartop { justify-content:flex-end; margin-bottom:8px; } .bartop .showing { margin-right:auto; } .bartop:has(.showing:empty) .findw { margin-left:auto; }
   /* GK 2026-12-04: the four filter buttons quieter */ .seg { background:transparent; border-color:rgba(255,255,255,.06); padding:2px; } .seg button { font-size:10.5px; padding:2px 8px; color:var(--dim); line-height:1.5; } .seg button.on { background:rgba(255,255,255,.05); box-shadow:none; } .seg .n { font-weight:400; opacity:.7; }
   .seg .n { color:var(--dim); font-weight:600; margin-left:3px; }
   .showing { color:var(--mute); font-size:12.5px; }
@@ -304,6 +304,10 @@
   <div class="sub" id="meta"></div>
 
   <h2><span id="boxTitle">Your boxes</span></h2>
+  <div class="bar bartop">
+    <span class="showing" id="showing"></span>
+    <span class="findw"><input class="find" id="find" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Find ticker" aria-label="Find a ticker"><button class="findx" id="findx" type="button" aria-label="Close search">×</button></span>
+  </div>
   <div class="bar">
     <div class="seg" role="group" aria-label="Direction">
       <button data-side="all">All <span class="n num" id="nAll"></span></button>
@@ -311,10 +315,8 @@
       <button data-side="short">▼ Shorts <span class="n num" id="nShort"></span></button>
       <button data-side="active" title="Boxes price has come into at least once (also after it left again)">● Active <span class="n num" id="nActive"></span></button>
       <button data-side="profit" title="In profit: price came into the box and left it on the profit side (green dot)">✓ Profit <span class="n num" id="nProfit"></span></button>
+      <button data-side="closed" title="Boxes that are closed (right edge reached)">Closed <span class="n num" id="nHist"></span></button>
     </div>
-    <label class="switch" title="Show or hide boxes that are closed (right edge reached)"><input type="checkbox" id="hist"><span class="track"><span class="knob"></span></span><span>Closed<span class="kl"> boxes</span> <span class="num" id="nHist" style="opacity:.6"></span></span></label>
-    <span class="showing" id="showing"></span>
-    <span class="findw"><input class="find" id="find" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Find ticker" aria-label="Find a ticker"><button class="findx" id="findx" type="button" aria-label="Close search">×</button></span>
   </div>
   <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div></div>
 
@@ -327,7 +329,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-161412';
+const BUILD = '20261204-163810';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -404,10 +406,10 @@ function renderBoxes() {
   const s = last; if (!s) return;
   document.querySelectorAll('.stat').forEach(e => e.classList.toggle('on', e.dataset.view === F.view && F.view !== 'all'));
   document.querySelectorAll('.seg button[data-side]').forEach(e => e.classList.toggle('on', e.dataset.side === F.side));
-  $('hist').checked = F.hist; $('nHist').textContent = s.boxes.filter(b => b.expired).length;
-  const inView = s.boxes.filter(VIEW[F.view]).filter(b => F.hist || !b.expired);
+  const base = s.boxes.filter(VIEW[F.view]), inView = base.filter(b => !b.expired);   // GK 2026-12-04: closed boxes only under their own Closed button
+  $('nHist').textContent = base.length - inView.length;
   $('nAll').textContent = inView.length; $('nLong').textContent = inView.filter(b => sideOf(b) === 'long').length; $('nShort').textContent = inView.filter(b => sideOf(b) === 'short').length; $('nActive').textContent = inView.filter(isActive).length; $('nProfit').textContent = inView.filter(isWin).length;
-  const shown = inView.filter(b => F.side === 'all' || (F.side === 'active' ? isActive(b) : F.side === 'profit' ? isWin(b) : sideOf(b) === F.side));
+  const shown = F.side === 'closed' ? base.filter(b => b.expired) : inView.filter(b => F.side === 'all' || (F.side === 'active' ? isActive(b) : F.side === 'profit' ? isWin(b) : sideOf(b) === F.side));
   $('boxTitle').textContent = VNAME[F.view];
   const filtered = F.view !== 'all' || F.side !== 'all';
   $('showing').innerHTML = filtered ? `Showing ${shown.length} of ${s.boxes.length} · <a id="clearF">show all</a>` : '';
@@ -509,7 +511,6 @@ $('lock').onclick = () => { localStorage.removeItem('gk_trades_code'); load(); }
 $('gate').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (!c) return; localStorage.setItem('gk_trades_code', c); $('gmsg').textContent = ''; load(); };
 document.querySelectorAll('.stat').forEach(e => e.onclick = () => setF(F.view === e.dataset.view ? 'all' : e.dataset.view, null));
 document.querySelectorAll('.seg button[data-side]').forEach(e => e.onclick = () => setF(null, e.dataset.side));
-$('hist').onchange = () => { F.hist = $('hist').checked; localStorage.setItem('ba.hist', F.hist ? '1' : '0'); renderBoxes(); };
 load(); setInterval(load, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 // always-visible scroll bar for the tile area on phones (phones hide the normal one)
 (() => { const b = $('boxes'), t = $('sbar'), i = t.firstElementChild;
