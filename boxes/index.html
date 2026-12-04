@@ -298,7 +298,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261203-191336';
+const BUILD = '20261204-045438';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -434,7 +434,7 @@ async function load() {
   $('statusText').textContent = offline ? 'no connection' : silent ? 'Mac not reporting' : s.off ? 'switched off' : !s.meta.connected ? 'TradingView not reachable' : stale ? 'not checking' : 'watching';
   
   if (offline) $('status').className = 'pill p-bad';
-  $('err').innerHTML = offline ? `<div class="err"><b>Could not load the latest boxes (${esc(offline)}).</b> Showing the copy this device saved ${ago(s.pushedAt, Date.now())}.</div>` : s.meta.error && !s.off ? `<div class="err"><b>${esc(s.meta.error)}.</b> Check TradingView on the Mac Studio.</div>` : '';
+  $('err').innerHTML = offline ? `<div class="err"><b>Could not load the latest boxes (${esc(offline)}).</b> Showing the copy this device saved ${ago(s.pushedAt, Date.now())}.</div>` : s.meta.error && !s.off && (Date.now() - (s.meta.errorSince || Date.now())) > 180e3 ? `<div class="err"><b>TradingView or the internet on the Mac Studio is not answering since ${new Date(s.meta.errorSince).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</b> It tries again every 30 seconds by itself.</div>` : '';
   const open = s.boxes.filter(b => !b.expired), lines = s.boxes.flatMap(b => b.lines.filter(l => l.ok));
   $('sBoxes').textContent = open.length; $('sIn').textContent = open.filter(b => b.inside).length;
   $('sLive').textContent = lines.filter(l => l.state === 'armed').length; $('sFired').textContent = lines.reduce((a, l) => a + (l.fires || 0), 0);
