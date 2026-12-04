@@ -170,9 +170,9 @@
   .gauge > .pct { position:absolute; left:calc(49% + 11px); font-size:10px; font-weight:400; color:var(--ink); white-space:nowrap; transform:translateY(-50%); }
   .mark { position:absolute; left:49%; width:0; height:0; }
   .mark::after { content:""; position:absolute; left:-5px; top:-5px; width:8px; height:8px; border-radius:50%; background:#fff; border:1px solid #fff; box-shadow:0 0 0 2px rgba(255,255,255,.2); }
-  .box.win .mark::after { background:#2ee6a6 !important; border-color:#2ee6a6 !important; opacity:1 !important; } .box.win:not(.zz1):not(.zz2) .mark::after { box-shadow:0 0 0 2px rgba(46,230,166,.3); }   /* no !important here: it would block the glow animation */ .box.win.winf .mark::after { animation:winglow 1.4s ease-in-out infinite; }   /* green = in profit; glowing only when an alert fired during this visit */   /* in profit: green dot that glows (pulses) green, GK 2026-12-04; literal colours, no reduced-motion switch-off (iPhone) */
+  .box.win .mark::after { background:#5dffc4 !important; border-color:#5dffc4 !important; opacity:1 !important; } .box.win:not(.zz1):not(.zz2) .mark::after { box-shadow:0 0 0 2px rgba(46,230,166,.3); }   /* no !important here: it would block the glow animation */ .box.win.winf .mark::after { animation:winglow 1.4s ease-in-out infinite; }   /* green = in profit; glowing only when an alert fired during this visit */   /* in profit: green dot that glows (pulses) green, GK 2026-12-04; literal colours, no reduced-motion switch-off (iPhone) */
   @keyframes winglow { 0%, 100% { box-shadow:0 0 0 2px rgba(46,230,166,.35), 0 0 4px 1px rgba(46,230,166,.35); } 50% { box-shadow:0 0 0 2px rgba(46,230,166,.45), 0 0 9px 3px rgba(46,230,166,.6); } }
-  .box:not(.win) .mark::after { opacity:.5; }   /* every other price dot: half see-through, so only the green profit dots catch the eye */ .box.win .gauge > .pct { color:#2ee6a6; }
+  .box:not(.win) .mark::after { opacity:.5; }   /* every other price dot: half see-through, so only the green profit dots catch the eye */ .box.win .gauge > .pct { color:#5dffc4; }
   .mark .pct { position:absolute; left:13px; top:-8px; font-size:11.5px; font-weight:650; color:var(--ink); white-space:nowrap; }
   .chips { display:flex; flex-wrap:wrap; gap:5px; } .chips .col { display:contents; }
   .chip { display:inline-flex; align-items:center; gap:5px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600; border:1px solid var(--line2); color:var(--mute); background:var(--panel2); white-space:nowrap; }
@@ -320,7 +320,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-144212';
+const BUILD = '20261204-144342';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
