@@ -85,7 +85,7 @@
   .seg button { border:0; background:transparent; color:var(--mute); padding:5px 12px; border-radius:7px; font-size:13px; }
   .seg button:hover { color:var(--ink); }
   .seg button.on { background:var(--panel2); color:var(--ink); box-shadow:0 0 0 1px var(--line2); }
-  .seg button[data-side="long"].on { color:var(--teal); } .seg button[data-side="short"].on { color:var(--red); } .seg button[data-side="active"].on { color:#e8c547; }
+  .seg button[data-side="long"].on { color:var(--teal); } .seg button[data-side="short"].on { color:var(--red); } .seg button[data-side="active"].on { color:#e8c547; } .seg button[data-side="profit"].on { color:#5dffc4; }
   /* GK 2026-12-04: the four filter buttons quieter */ .seg { background:transparent; border-color:rgba(255,255,255,.06); padding:2px; } .seg button { font-size:12px; padding:4px 10px; color:var(--dim); } .seg button.on { background:rgba(255,255,255,.05); box-shadow:none; } .seg .n { font-weight:400; opacity:.7; }
   .seg .n { color:var(--dim); font-weight:600; margin-left:3px; }
   .showing { color:var(--mute); font-size:12.5px; }
@@ -262,7 +262,7 @@
     .sub { font-size:10.5px; margin-top:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     h2 { margin:18px 0 0; height:0; overflow:hidden; } h2.far { margin:34px 0 11px; height:auto; overflow:visible; }
     .bar { gap:8px; margin-bottom:14px; flex-wrap:nowrap; } .bar .showing { display:none; }
-    .bar { flex-wrap:wrap; } .bar .seg { width:100%; box-sizing:border-box; } .bar .seg button { flex:1; padding:4px 4px; font-size:11.5px; }   /* phone: the four filter buttons get their own full-width row */
+    .bar { flex-wrap:wrap; } .bar .seg { width:100%; box-sizing:border-box; } .bar .seg button { flex:1; padding:4px 2px; font-size:10.5px; white-space:nowrap; } .bar .seg .n { margin-left:1px; }   /* phone: the four filter buttons get their own full-width row */
     .bar { position:relative; } .findw { width:30px; margin-left:auto; } .find { padding:0 0 0 28px; } .find:focus, .find.has { width:132px; padding-right:10px; }   /* phone: just the magnifier; it opens to the left when tapped */
 
     .seg button { padding:4px 8px; font-size:12px; white-space:nowrap; } .seg .n { margin-left:2px; }
@@ -310,6 +310,7 @@
       <button data-side="long">▲ Longs <span class="n num" id="nLong"></span></button>
       <button data-side="short">▼ Shorts <span class="n num" id="nShort"></span></button>
       <button data-side="active" title="Boxes price has come into at least once (also after it left again)">● Active <span class="n num" id="nActive"></span></button>
+      <button data-side="profit" title="In profit: price came into the box and left it on the profit side (green dot)">✓ Profit <span class="n num" id="nProfit"></span></button>
     </div>
     <label class="switch" title="Show or hide boxes that are closed (right edge reached)"><input type="checkbox" id="hist"><span class="track"><span class="knob"></span></span><span>Closed<span class="kl"> boxes</span> <span class="num" id="nHist" style="opacity:.6"></span></span></label>
     <span class="showing" id="showing"></span>
@@ -326,7 +327,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-160743';
+const BUILD = '20261204-161301';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -377,7 +378,7 @@ function card(b, max) {
   const dist = p == null ? 'no price yet' : p > b.top ? ((p / b.top - 1) * 100).toFixed(1) + '% above' : p < b.bot ? ((1 - p / b.bot) * 100).toFixed(1) + '% below' : 'inside';
   const inNow = !b.expired && b.inside; const thru = inNow && p != null && (b.side === 'bull' ? p < b.bot : b.side === 'bear' ? p > b.top : false); const hot = !b.expired && !b.inside && b.lines.some(l => l.ok && l.state === 'armed');
   // GK 2026-12-04: price came into the box and then left it on the profit side (long: above the top, short: under the bottom) = you are in profit: green glowing dot
-  const win = !b.expired && b.visits > 0 && b.price != null && (b.side === 'bull' ? b.price > b.top : b.side === 'bear' ? b.price < b.bot : false);
+  const win = isWin(b);
   // and an alert fired during this visit (older boxes without an entry time: any fire counts) = the dot also glows; no fire = just green
   const winFire = win && b.lines.some(l => l.ok && l.lastFire && l.lastFire >= (b.enteredAt || 0) - 60e3);
   return `<div class="box ${side}${inNow ? ' in' : ''}${inNow || b.visits > 0 ? ' vis' : ''}${thru ? ' thru' : ''}${win ? ' win' : ''}${winFire ? ' winf' : ''}${hot ? ' hot' : ''}${b.expired ? ' closed' : ''}" title="${esc(b.sym)}"><a class="go" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(b.sym)}" target="_blank" rel="noopener" aria-label="Open ${esc(b.sym)} in TradingView"></a>
@@ -394,6 +395,7 @@ function kind(m) {
   return ['info', 'INFO'];
 }
 let last = null; const F = { view: localStorage.getItem('ba.view') || 'all', side: localStorage.getItem('ba.side') || 'all', hist: localStorage.getItem('ba.hist') !== '0' };
+const isWin = b => !b.expired && b.visits > 0 && b.price != null && (b.side === 'bull' ? b.price > b.top : b.side === 'bear' ? b.price < b.bot : false);   // in profit = green dot
 const isActive = b => !b.expired && b.visits > 0;   // GK 2026-12-04: price has come into the box at least once, also after it left again
 const sideOf = b => b.side === 'bull' ? 'long' : b.side === 'bear' ? 'short' : 'none';
 const VIEW = { all: () => true, in: b => !b.expired && b.inside, live: b => b.lines.some(l => l.ok && l.state === 'armed'), fired: b => b.lines.some(l => l.ok && l.fires > 0) };
@@ -404,8 +406,8 @@ function renderBoxes() {
   document.querySelectorAll('.seg button[data-side]').forEach(e => e.classList.toggle('on', e.dataset.side === F.side));
   $('hist').checked = F.hist; $('nHist').textContent = s.boxes.filter(b => b.expired).length;
   const inView = s.boxes.filter(VIEW[F.view]).filter(b => F.hist || !b.expired);
-  $('nAll').textContent = inView.length; $('nLong').textContent = inView.filter(b => sideOf(b) === 'long').length; $('nShort').textContent = inView.filter(b => sideOf(b) === 'short').length; $('nActive').textContent = inView.filter(isActive).length;
-  const shown = inView.filter(b => F.side === 'all' || (F.side === 'active' ? isActive(b) : sideOf(b) === F.side));
+  $('nAll').textContent = inView.length; $('nLong').textContent = inView.filter(b => sideOf(b) === 'long').length; $('nShort').textContent = inView.filter(b => sideOf(b) === 'short').length; $('nActive').textContent = inView.filter(isActive).length; $('nProfit').textContent = inView.filter(isWin).length;
+  const shown = inView.filter(b => F.side === 'all' || (F.side === 'active' ? isActive(b) : F.side === 'profit' ? isWin(b) : sideOf(b) === F.side));
   $('boxTitle').textContent = VNAME[F.view];
   const filtered = F.view !== 'all' || F.side !== 'all';
   $('showing').innerHTML = filtered ? `Showing ${shown.length} of ${s.boxes.length} · <a id="clearF">show all</a>` : '';
