@@ -86,7 +86,7 @@
   .seg button:hover { color:var(--ink); }
   .seg button.on { background:var(--panel2); color:var(--ink); box-shadow:0 0 0 1px var(--line2); }
   .seg button[data-side="long"].on { color:var(--teal); } .seg button[data-side="short"].on { color:var(--red); } .seg button[data-side="active"].on { color:#e8c547; } .seg button[data-side="profit"].on { color:#5dffc4; }
-  /* GK 2026-12-04: the four filter buttons quieter */ .seg { background:transparent; border-color:rgba(255,255,255,.06); padding:2px; } .seg button { font-size:12px; padding:4px 10px; color:var(--dim); } .seg button.on { background:rgba(255,255,255,.05); box-shadow:none; } .seg .n { font-weight:400; opacity:.7; }
+  /* GK 2026-12-04: the four filter buttons quieter */ .seg { background:transparent; border-color:rgba(255,255,255,.06); padding:2px; } .seg button { font-size:10.5px; padding:2px 8px; color:var(--dim); line-height:1.5; } .seg button.on { background:rgba(255,255,255,.05); box-shadow:none; } .seg .n { font-weight:400; opacity:.7; }
   .seg .n { color:var(--dim); font-weight:600; margin-left:3px; }
   .showing { color:var(--mute); font-size:12.5px; }
   .showing a { color:var(--teal); cursor:pointer; text-decoration:underline; }
@@ -262,7 +262,7 @@
     .sub { font-size:10.5px; margin-top:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     h2 { margin:18px 0 0; height:0; overflow:hidden; } h2.far { margin:34px 0 11px; height:auto; overflow:visible; }
     .bar { gap:8px; margin-bottom:14px; flex-wrap:nowrap; } .bar .showing { display:none; }
-    .bar { flex-wrap:wrap; } .bar .seg { width:100%; box-sizing:border-box; } .bar .seg button { flex:1; padding:4px 2px; font-size:10.5px; white-space:nowrap; } .bar .seg .n { margin-left:1px; }   /* phone: the four filter buttons get their own full-width row */
+    .bar { flex-wrap:wrap; } .bar .seg { width:100%; box-sizing:border-box; } .bar .seg button { flex:1; padding:2px 1px; font-size:9.5px; white-space:nowrap; } .bar .seg .n { margin-left:1px; }   /* phone: the four filter buttons get their own full-width row */
     .bar { position:relative; } .findw { width:30px; margin-left:auto; } .find { padding:0 0 0 28px; } .find:focus, .find.has { width:132px; padding-right:10px; }   /* phone: just the magnifier; it opens to the left when tapped */
 
     .seg button { padding:4px 8px; font-size:12px; white-space:nowrap; } .seg .n { margin-left:2px; }
@@ -327,7 +327,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-161301';
+const BUILD = '20261204-161412';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
