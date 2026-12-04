@@ -198,9 +198,9 @@
   /* GK 2026-12-04: nothing in the grid blinks, except the green left line of a long box when price went through (below) it.
      Everything else shows its "on" look, steady. */
   .box.in .band, .box.hot .band { animation:none !important; }
-  .box.long.in .band, .box.long.hot .band { box-shadow:0 0 12px 3px rgba(18,178,140,.85); }
-  .box.short.in .band, .box.short.hot .band { box-shadow:0 0 12px 3px rgba(242,54,69,.85); }
-  .box.none.in .band, .box.none.hot .band { box-shadow:0 0 12px 3px rgba(255,255,255,.6); }
+  .box.long.in .band, .box.long.hot .band { box-shadow:0 0 5px 1px rgba(18,178,140,.35); }   /* GK 2026-12-04: much softer steady glow */
+  .box.short.in .band, .box.short.hot .band { box-shadow:0 0 5px 1px rgba(242,54,69,.35); }
+  .box.none.in .band, .box.none.hot .band { box-shadow:0 0 5px 1px rgba(255,255,255,.25); }
   .c-armed .cd, .c-armed .cd.tri { animation:none !important; opacity:1; transform:scale(1.15); }
   .box.short.thru::before { animation:none !important; width:6px; box-shadow:0 0 18px 7px rgba(242,54,69,.8); }
   .chip.c-armed, .chip.c-fired { font-size:9px; padding:0 6px; } .chip .n { font-style:normal; } .chip.c-fired { font-weight:400; } .chip.c-fired b { font-weight:450; } .chip.c-fired .n { font-size:.82em; color:var(--dim); opacity:.8; }   /* fired: plain oval like the others; only the count (1/3) is amber */
@@ -320,7 +320,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-144342';
+const BUILD = '20261204-144929';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
