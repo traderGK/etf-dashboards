@@ -190,7 +190,7 @@
   .tape .ti { display:inline-block; margin-right:22px; color:var(--ink); } .tape .fx { display:inline-block; margin-right:22px; padding:0 2px 0 6px; border-radius:4px; background:rgba(120,150,175,.08); box-shadow:inset 0 0 0 1px rgba(120,150,175,.14); } .tape .fx .ti:last-child { margin-right:4px; } .tape .fx em { font-style:normal; font-size:7.5px; letter-spacing:.08em; color:var(--dim); margin-right:7px; } .tape .ti u { text-decoration:none; font-size:9px; margin-right:3px; vertical-align:0; } .tape .ti b { color:var(--mute); font-weight:500; margin-right:5px; } .tape .ti i { font-style:normal; margin-left:5px; color:var(--mute); }
   .tape .ti i.up { color:#22c08a; } .tape .ti i.dn { color:#f0606c; } .tape .ti s { text-decoration:none; color:var(--dim); font-size:8.5px; margin-left:3px; }
   @keyframes tape { from { transform:translateX(0); } to { transform:translateX(-50%); } }
-  @media (prefers-reduced-motion: reduce) { .tape .tt { animation:none; padding-left:12px; } }
+  /* the strip moves on every device, also with Reduce Motion switched on (GK 2026-12-04: iPad showed it standing still) */
 
   /* GK 2026-12-04: nothing in the grid blinks, except the green left line of a long box when price went through (below) it.
      Everything else shows its "on" look, steady. */
@@ -317,7 +317,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-083430';
+const BUILD = '20261204-085157';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
