@@ -187,7 +187,7 @@
   .tape { position:sticky; top:0; z-index:20; overflow:hidden; white-space:nowrap; background:#05080c; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; font-size:10px; line-height:18px; height:auto; }
   .tape:empty, .tape .tt:empty { display:none; }
   .tape .tt { display:inline-block; animation:tape var(--tdur, 60s) linear infinite; will-change:transform; }   /* the strip is there twice in a row: moving half its length loops without a gap */
-  .tape .ti { display:inline-block; margin-right:22px; color:var(--ink); } .tape .ti b { color:var(--mute); font-weight:500; margin-right:5px; } .tape .ti i { font-style:normal; margin-left:5px; color:var(--mute); }
+  .tape .ti { display:inline-block; margin-right:22px; color:var(--ink); } .tape .ti u { text-decoration:none; font-size:9px; margin-right:3px; vertical-align:0; } .tape .ti b { color:var(--mute); font-weight:500; margin-right:5px; } .tape .ti i { font-style:normal; margin-left:5px; color:var(--mute); }
   .tape .ti i.up { color:#22c08a; } .tape .ti i.dn { color:#f0606c; } .tape .ti s { text-decoration:none; color:var(--dim); font-size:8.5px; margin-left:3px; }
   @keyframes tape { from { transform:translateX(0); } to { transform:translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) { .tape .tt { animation:none; padding-left:12px; } }
@@ -317,7 +317,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-072838';
+const BUILD = '20261204-073032';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -432,10 +432,13 @@ $('findx').addEventListener('click', e => { e.preventDefault(); e.stopPropagatio
 document.addEventListener('click', e => { if ((findQ || document.activeElement === $('find')) && !e.target.closest('.findw')) closeFind(); });
 $('find').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = findQ = ''; applyFind(false); e.target.blur(); } });
 // market strip: rebuilt only when a number changes, so the scrolling never jumps
+const TAPE_ICON = { 'S&P 500': '🇺🇸', 'NASDAQ 100': '💻', 'VIX': '😨', 'US10Y': '🏛️', 'DXY': '💵', 'OIL': '🛢️', 'GOLD': '🥇', 'SILVER': '🥈', 'BTC': '🟠', 'ETH': '💎', 'BIST 100': '🇹🇷' };   // currency pairs have no icon (GK)
 function renderTape(s) {
   const t = s.tape || [], el = $('tt'); if (!el) return;
-  const nf = (p, n) => p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 2 }) : p >= 10 ? p.toFixed(2) : p.toFixed(n === 'EUR/USD' ? 4 : n === 'US10Y' ? 3 : 2);
-  const html = t.map(x => `<span class="ti"><b>${esc(x.n)}</b>${nf(x.p, x.n)}${x.fut ? '<s>fut</s>' : ''}<i class="${x.c > 0 ? 'up' : x.c < 0 ? 'dn' : ''}">${x.c > 0 ? '+' : x.c < 0 ? '−' : ''}${Math.abs(x.c || 0).toFixed(2)}%</i></span>`).join('');
+  // decimals per item (GK 2026-12-04): none for the big ones, 1 for VIX and DXY, 3 for currency pairs and the 10-year yield, 2 for the rest
+  const DEC = { 'S&P 500': 0, 'NASDAQ 100': 0, 'BTC': 0, 'ETH': 0, 'GOLD': 0, 'SILVER': 0, 'BIST 100': 0, 'VIX': 1, 'DXY': 1, 'EUR/USD': 3, 'USD/TRY': 3, 'EUR/TRY': 3, 'US10Y': 3 };
+  const nf = (p, n) => { const d = n in DEC ? DEC[n] : 2; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  const html = t.map(x => `<span class="ti">${TAPE_ICON[x.n] ? `<u>${TAPE_ICON[x.n]}</u>` : ''}<b>${esc(x.n)}</b>${nf(x.p, x.n)}<i class="${x.c > 0 ? 'up' : x.c < 0 ? 'dn' : ''}">${x.c > 0 ? '+' : x.c < 0 ? '−' : ''}${Math.abs(x.c || 0).toFixed(2)}%</i></span>`).join('');
   if (el.dataset.h === html && el.dataset.w == innerWidth) return; el.dataset.h = html; el.dataset.w = innerWidth;
   el.innerHTML = html; const one = el.scrollWidth || 1, n = Math.max(1, Math.ceil(innerWidth / one));   // enough copies to fill a wide screen, then all of it twice
   el.innerHTML = html.repeat(2 * n); el.style.setProperty('--tdur', Math.max(25, one * n / 30) + 's');   // about 30 pixels a second (GK: a bit slower), whatever the screen
