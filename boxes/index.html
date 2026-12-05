@@ -277,6 +277,9 @@
   @media (max-width:540px) { .stats { margin-top:12px; gap:5px; } .stat { flex-direction:column; align-items:center; gap:0; padding:4px 2px 5px; border-radius:8px; } .stat .v { font-size:15px; line-height:1.15; } .stat .k { font-size:8.5px; } }
   /* GK 2026-12-05: header clock hidden (the time now rides on the session now-line); element kept so the updated-timer keeps ticking */
   header .hclock { display:none !important; } header:has(.hclock) { margin-bottom:0; }
+  /* GK 2026-12-05: stat tiles even flatter: one thin line everywhere (number + label side by side) */
+  .stat { padding:5px 14px; border-radius:10px; } .stat .v { font-size:18px; } .stats { margin-top:12px; gap:8px; }
+  @media (max-width:540px) { .stats { margin-top:10px; gap:4px; } .stat { flex-direction:row; justify-content:center; align-items:baseline; gap:3px; padding:4px 2px; border-radius:7px; } .stat .v { font-size:13px; line-height:1.2; } .stat .k { font-size:8px; } }
   @media (max-width:540px) { .bartop { display:none; } header .findw { position:absolute; right:0; top:-40px; width:30px; z-index:7; } }   /* phone: magnifier sits top-right, level with the TRADERGK badge */
 </style>
 
@@ -408,7 +411,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261205-184642';
+const BUILD = '20261205-184755';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
