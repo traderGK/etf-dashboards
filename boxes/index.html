@@ -269,6 +269,46 @@
     .mid .gauge { height:92px; }
   }
 </style>
+
+<style>
+  /* GK 2026-12-05: trading-session bar (Tokyo / London / New York). Times come from each city's own clock via Intl, so summer/winter time is always right. */
+  .sess { margin-top:12px; background:linear-gradient(180deg, var(--panel2), var(--panel)); border:1px solid var(--line); border-radius:14px; padding:10px 14px 8px; }
+  .sess .sh { display:flex; align-items:baseline; gap:10px; margin-bottom:7px; font-size:12px; color:var(--mute); }
+  .sess .sh b { font-size:9.5px; letter-spacing:.12em; color:var(--dim); font-weight:600; }
+  .sess .sh #sessNow { color:var(--ink); }
+  .sess .sh #sessNow .hotw { color:#f0b24a; }
+  .sess .sh #sessNext { margin-left:auto; font-size:11px; color:var(--dim); white-space:nowrap; }
+  .sess .ln { display:grid; grid-template-columns:76px 1fr 160px; align-items:center; gap:10px; height:17px; }
+  .sess .nm { font-size:11.5px; color:var(--mute); white-space:nowrap; }
+  .sess .nm i { font-style:normal; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; background:var(--c); opacity:.55; }
+  .sess .ln.open .nm { color:var(--ink); } .sess .ln.open .nm i { opacity:1; box-shadow:0 0 6px var(--c); }
+  .sess .tr { position:relative; height:9px; border-radius:5px; background:rgba(120,150,175,.06); }
+  .sess .sg { position:absolute; top:0; bottom:0; border-radius:5px; background:var(--c); opacity:.28; }
+  .sess .sg.core { top:-2px; bottom:-2px; opacity:.45; }
+  .sess .ln.open .sg { opacity:.55; } .sess .ln.open .sg.core { opacity:.9; }
+  .sess .st { font-size:10.5px; color:var(--dim); white-space:nowrap; text-align:right; font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; }
+  .sess .ln.open .st { color:var(--mute); }
+  .sess .hm { display:grid; grid-template-columns:76px 1fr 160px; gap:10px; align-items:center; margin-top:5px; }
+  .sess .hm .nm { font-size:9.5px; color:var(--dim); letter-spacing:.06em; }
+  .sess #sessHeat { height:6px; border-radius:3px; }
+  .sess .hm .st { font-size:9.5px; }
+  .sess .ax { display:grid; grid-template-columns:76px 1fr 160px; gap:10px; margin-top:2px; }
+  .sess .ticks { position:relative; height:13px; font-size:9px; color:var(--dim); font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; }
+  .sess .ticks span { position:absolute; transform:translateX(-50%); }
+  .sess .ticks span:first-child { transform:none; } .sess .ticks span:last-child { transform:translateX(-100%); }
+  .sess .now { position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#fff; border-radius:1px; box-shadow:0 0 6px rgba(255,255,255,.7); z-index:2; pointer-events:none; }
+  .sess .trw { position:relative; }
+  .sess.wk .sg { opacity:.12 !important; } .sess.wk #sessHeat { opacity:.25; }
+  @media (max-width:540px) {
+    .sess { padding:8px 9px 6px; border-radius:10px; margin-top:10px; }
+    .sess .sh { font-size:10.5px; margin-bottom:5px; gap:6px; } .sess .sh b { display:none; }
+    .sess .sh #sessNext { display:none; } .sess .sh #sessNow { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sess .ln, .sess .hm, .sess .ax { grid-template-columns:50px 1fr 62px; gap:6px; }
+    .sess .nm { font-size:10px; } .sess .nm i { margin-right:4px; width:6px; height:6px; }
+    .sess .st { font-size:9px; } .sess .ticks { font-size:8px; }
+    .sess .hm .nm { font-size:8px; letter-spacing:0; }
+  }
+</style>
 </head>
 <body>
 <div class="tape" id="tape" aria-label="markets"><div class="tt" id="tt"></div></div>
@@ -303,6 +343,13 @@
     <button class="stat hot" data-view="live" title="Show only boxes with a live alert"><div class="v num" id="sLive">–</div><div class="k"><span class="kl">alerts live in TradingView</span><span class="ks">alerts live</span></div></button>
     <button class="stat" data-view="fired" title="Show only boxes where an alert has fired"><div class="v num" id="sFired">–</div><div class="k"><span class="kl">alerts fired so far</span><span class="ks">fired</span></div></button>
   </div>
+
+  <div class="sess" id="sess" aria-label="Trading sessions">
+    <div class="sh"><b>SESSIONS</b><span id="sessNow"></span><span id="sessNext"></span></div>
+    <div id="sessLanes"></div>
+    <div class="hm"><span class="nm">VOLATILITY</span><div class="trw"><div id="sessHeat"></div><div class="now" id="sessNowH"></div></div><span class="st" id="sessHeatT"></span></div>
+    <div class="ax"><span></span><div class="ticks" id="sessTicks"></div><span></span></div>
+  </div>
   <div class="sub" id="meta"></div>
 
   <h2><span id="boxTitle">Your boxes</span></h2>
@@ -331,7 +378,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261205-114145';
+const BUILD = '20261205-120708';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -479,7 +526,7 @@ function renderTape(s) {
 function setF(view, side) { if (view != null) F.view = view; if (side != null) F.side = side; localStorage.setItem('ba.view', F.view); localStorage.setItem('ba.side', F.side); renderBoxes(); renderLog(); }
 async function load() {
   const code = localStorage.getItem('gk_trades_code') || '';
-  const gate = on => { $('gate').style.display = on ? '' : 'none'; document.querySelectorAll('main > section, main > .stats, main > .bar, main > #meta, main > #log').forEach(e => e.style.visibility = on ? 'hidden' : ''); };
+  const gate = on => { $('gate').style.display = on ? '' : 'none'; document.querySelectorAll('main > section, main > .stats, main > .sess, main > .bar, main > #meta, main > #log').forEach(e => e.style.visibility = on ? 'hidden' : ''); };
   if (!code) { gate(true); $('status').className = 'pill p-off'; $('statusText').textContent = 'locked'; return; }
   let s, offline = ''; try {
     const r = await fetch(API + '?code=' + encodeURIComponent(code), { cache: 'no-store' });
@@ -526,6 +573,126 @@ load(); setInterval(load, 30000); document.addEventListener('visibilitychange', 
   t.addEventListener('pointerdown', e => { t.setPointerCapture(e.pointerId); drag(e); e.preventDefault(); });
   t.addEventListener('pointermove', e => { if (t.hasPointerCapture(e.pointerId)) drag(e); });
   draw(); })();
+</script>
+
+
+
+
+<script>
+/* GK 2026-12-05: session bar. Every open/close is defined in the city's OWN local time (Tokyo 09:00, London 08:00, New York 08:00)
+   and converted with the browser's time-zone database (Intl), so daylight-saving switches in London/New York are handled automatically, every year.
+   The axis is the viewer's own day (00:00-24:00 local). */
+(function () {
+  const S = [
+    { k: 'tokyo',  name: 'Tokyo',    tz: 'Asia/Tokyo',       c: '#d77bb8', o: [9, 0],  e: [18, 0], core: null,            coreTip: '' },
+    { k: 'london', name: 'London',   tz: 'Europe/London',    c: '#5b9bff', o: [8, 0],  e: [17, 0], core: [[8, 0], [16, 30]], coreTip: 'stock exchange 08:00-16:30' },
+    { k: 'ny',     name: 'New York', tz: 'America/New_York', c: '#3fd0c9', o: [8, 0],  e: [17, 0], core: [[9, 30], [16, 0]], coreTip: 'stock market 09:30-16:00' },
+  ];
+  const MIN = 60e3;
+  // offset (ms) of time zone tz at instant t
+  function off(t, tz) {
+    const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+      .formatToParts(new Date(t)).forEach(x => p[x.type] = +x.value);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - Math.floor(t / 1000) * 1000;
+  }
+  // instant of wall-clock y-m-d h:m in tz
+  function at(y, m, d, h, mi, tz) { const g = Date.UTC(y, m, d, h, mi); let t = g - off(g, tz); t = g - off(t, tz); return t; }
+  // calendar date (y,m,d) in tz at instant t
+  function ymd(t, tz) { const o = new Date(t + off(t, tz)); return [o.getUTCFullYear(), o.getUTCMonth(), o.getUTCDate(), o.getUTCDay(), o.getUTCHours() * 60 + o.getUTCMinutes()]; }
+  // all session windows [start,end] of s that touch [a,b]; weekdays only (Mon-Fri in the city)
+  function wins(s, a, b, hm, anyDay) {
+    hm = hm || [s.o, s.e]; const out = [], K = Math.ceil((b - a) / 864e5) + 2;
+    for (let k = -2; k <= K; k++) {
+      const [y, m, d, wd] = ymd(a + k * 864e5, s.tz); if (!anyDay && (wd === 0 || wd === 6)) continue;
+      const st = at(y, m, d, hm[0][0], hm[0][1], s.tz), en = at(y, m, d, hm[1][0], hm[1][1], s.tz);
+      if (en > a && st < b && !out.some(w => w[0] === st)) out.push([st, en]);
+    }
+    return out.sort((p, q) => p[0] - q[0]);
+  }
+  const inW = (t, ws) => ws.some(w => t >= w[0] && t < w[1]);
+  // volatility guide 0..1 for instant t. Based on well-known intraday patterns: the London/New York overlap is the busiest
+  // part of the day, peaks at the London open, at 08:30 NY (US data) and the 09:30 NY stock open, a lunch lull in New York,
+  // a smaller bump into the 16:00 NY close; Tokyo is calmer, quietest after New York closes.
+  function vol(t, anyDay) {
+    const [, , , wdN, mN] = ymd(t, 'America/New_York'), [, , , wdL, mL] = ymd(t, 'Europe/London'), [, , , wdT, mT] = ymd(t, 'Asia/Tokyo');
+    const wkN = anyDay || (wdN > 0 && wdN < 6), wkL = anyDay || (wdL > 0 && wdL < 6), wkT = anyDay || (wdT > 0 && wdT < 6);
+    let v = .06;
+    if (wkT && mT >= 540 && mT < 1080) { v += .16; if (mT < 630) v += .1; }
+    if (wkL && mL >= 420 && mL < 480) v += .1;                        // Frankfurt opens
+    if (wkL && mL >= 480 && mL < 1020) { v += .3; if (mL < 600) v += .18; }
+    if (wkN && mN >= 480 && mN < 1020) {
+      v += .25;
+      if (mN >= 510 && mN < 660) v += .25;                            // 08:30 data -> 11:00
+      if (mN >= 570 && mN < 630) v += .12;                            // first hour of the stock open
+      if (mN >= 720 && mN < 810) v -= .14;                            // lunch lull
+      if (mN >= 900 && mN < 960) v += .1;                             // run into the close
+    }
+    return Math.max(0, Math.min(1, v));
+  }
+  function heatCol(v) {
+    const st = [[0, [28, 38, 50]], [.35, [52, 92, 120]], [.6, [232, 163, 61]], [1, [242, 54, 69]]];
+    for (let i = 1; i < st.length; i++) if (v <= st[i][0]) {
+      const [a, ca] = st[i - 1], [b, cb] = st[i], f = (v - a) / (b - a);
+      return 'rgb(' + ca.map((x, j) => Math.round(x + (cb[j] - x) * f)).join(',') + ')';
+    }
+    return 'rgb(242,54,69)';
+  }
+  const pad = n => String(n).padStart(2, '0');
+  const hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const when = t => { const d = new Date(t), n = new Date(); return (d.toDateString() === n.toDateString() ? '' : d.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ') + hhmm(t); };
+  const dur = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'; };
+  const $ = id => document.getElementById(id);
+  let dayKey = '';
+  function draw() {
+    const root = $('sess'); if (!root) return;
+    const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const A = d0.getTime(), d1 = new Date(d0); d1.setDate(d1.getDate() + 1); const B = d1.getTime(), L = B - A;
+    const pct = t => ((t - A) / L * 100).toFixed(3) + '%', wid = (a, b) => ((b - a) / L * 100).toFixed(3) + '%';
+    const narrow = matchMedia('(max-width:540px)').matches;
+    const key = A + '|' + narrow;
+    if (key !== dayKey) {                                       // rebuild static parts once per day / layout
+      dayKey = key;
+      const any = S.reduce((n, s) => n + wins(s, A, B).reduce((m, w) => m + Math.min(w[1], B) - Math.max(w[0], A), 0), 0) < 4 * 36e5;   // weekend day: show the usual weekday times, faded
+      $('sessLanes').innerHTML = S.map(s => {
+        const ws = wins(s, A, B, null, any), cs = s.core ? wins(s, A, B, s.core, any) : [];
+        const segs = ws.map(w => `<div class="sg" style="left:${pct(Math.max(w[0], A))};width:${wid(Math.max(w[0], A), Math.min(w[1], B))}"></div>`).join('')
+                   + cs.map(w => `<div class="sg core" title="${s.coreTip}" style="left:${pct(Math.max(w[0], A))};width:${wid(Math.max(w[0], A), Math.min(w[1], B))}"></div>`).join('');
+        return `<div class="ln" id="ln_${s.k}" style="--c:${s.c}"><span class="nm"><i></i>${s.name}</span><div class="trw"><div class="tr">${segs}</div><div class="now"></div></div><span class="st"></span></div>`;
+      }).join('');
+      const g = [], N = 192;
+      for (let i = 0; i <= N; i++) { const t = A + L * i / N; g.push(heatCol(vol(t, any)) + ' ' + (i / N * 100).toFixed(2) + '%'); }
+      $('sessHeat').style.background = 'linear-gradient(90deg,' + g.join(',') + ')';
+      const step = narrow ? 6 : 3, tk = [];
+      for (let h = 0; h <= 24; h += step) tk.push(`<span style="left:${(h / 24 * 100).toFixed(3)}%">${pad(h % 24 === 0 && h ? 24 : h)}:00</span>`);
+      $('sessTicks').innerHTML = tk.join('');
+    }
+    root.querySelectorAll('.now').forEach(n => n.style.left = pct(now));
+    const openNames = [], nexts = [];
+    S.forEach(s => {
+      const ws = wins(s, now - 864e5, now + 4 * 864e5), cur = ws.find(w => now >= w[0] && now < w[1]), nx = ws.find(w => w[0] > now);
+      const ln = $('ln_' + s.k); ln.classList.toggle('open', !!cur);
+      const st = ln.querySelector('.st');
+      const span = `${hhmm(cur ? cur[0] : nx[0])}–${hhmm(cur ? cur[1] : nx[1])}`;
+      if (cur) { openNames.push(s.name); st.textContent = narrow ? 'ends ' + dur(cur[1] - now) : `${span} · ends ${dur(cur[1] - now)}`; }
+      else { st.textContent = narrow ? 'in ' + dur(nx[0] - now) : `${span} · in ${dur(nx[0] - now)}`; nexts.push([nx[0], s.name]); }
+      ln.title = `${s.name}: ${pad(s.o[0])}:${pad(s.o[1])}-${pad(s.e[0])}:${pad(s.e[1])} ${s.name} time = ${span} your time` + (s.core ? ` (bright part: ${s.coreTip})` : '');
+    });
+    const v = vol(now), lvl = v >= .75 ? 'very busy' : v >= .5 ? 'busy' : v >= .3 ? 'normal' : 'quiet';
+    $('sessHeatT').textContent = lvl; $('sessHeatT').style.color = heatCol(Math.max(v, .45));
+    const [, , , wdN, mN] = ymd(now, 'America/New_York');
+    const weekend = wdN === 6 || (wdN === 0) || (wdN === 5 && mN >= 1020);
+    root.classList.toggle('wk', weekend && !openNames.length);
+    let txt;
+    if (!openNames.length) txt = weekend ? 'Weekend · markets closed' : 'Between sessions · quiet';
+    else if (openNames.length > 1) txt = openNames.map(n => narrow && n === 'New York' ? 'NY' : n).join(' + ') + ' overlap' + (v >= .5 ? ' · <span class="hotw">' + (narrow ? 'busiest' : 'busiest time') + '</span>' : '');
+    else txt = openNames[0] + ' session open';
+    $('sessNow').innerHTML = txt;
+    nexts.sort((p, q) => p[0] - q[0]);
+    $('sessNext').textContent = nexts.length ? `next: ${nexts[0][1]} opens ${when(nexts[0][0])}` : '';
+  }
+  draw(); setInterval(draw, 15e3); addEventListener('resize', () => { dayKey = ''; draw(); });
+  window.__sess = { off, at, wins, vol, S };
+})();
 </script>
 </body>
 </html>
