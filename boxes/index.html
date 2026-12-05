@@ -301,6 +301,7 @@
   .sess .tagrow .st { font-size:8.5px; letter-spacing:.08em; color:var(--dim); font-family:inherit; }
   .sess .ntag { position:absolute; bottom:1px; transform:translateX(-50%); background:#fff; color:#06121a; font:700 10px/1 'JetBrains Mono',ui-monospace,Menlo,monospace; padding:2px 4px; border-radius:3px; white-space:nowrap; opacity:.9; }
   .updpill { position:fixed; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:60; font-size:10px; color:var(--dim); background:rgba(13,20,27,.88); border:1px solid var(--line); border-radius:8px; padding:3px 9px; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; pointer-events:none; }
+  .updpill { position:static; display:table; margin:14px 0 0 auto; -webkit-backdrop-filter:none; backdrop-filter:none; background:none; }   /* GK 2026-12-05: no longer fixed: sits under the grid, above Activity */
   .updpill b { font-weight:500; color:var(--mute); } .updpill b.old { color:#e8a33d; }   /* GK 2026-12-05: 'updated ... ago' moved to the bottom-right corner */
   .sess .st { font-size:10.5px; color:var(--dim); white-space:nowrap; text-align:right; font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; }
   .sess .ln.open .st { color:var(--mute); }
@@ -376,7 +377,6 @@
     <div class="ax"><span></span><div class="ticks" id="sessTicks"></div><span></span></div>
     <div class="nowall" id="sessLine"></div>
   </div>
-  <div class="updpill clock num" id="updPill">updated <b id="clockU">—</b> ago</div>
   <div class="sub" id="meta"></div>
 
   <h2><span id="boxTitle">Your boxes</span></h2>
@@ -395,6 +395,7 @@
   </div>
   <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div></div>
 
+  <div class="updpill clock num" id="updPill">updated <b id="clockU">—</b> ago</div>
   <h2 class="far" id="logTitle">Activity</h2>
   <div class="feed" id="log"></div>
 
@@ -404,7 +405,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261205-180424';
+const BUILD = '20261205-180539';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
