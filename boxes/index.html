@@ -141,7 +141,7 @@
   .rail { display:none; }
   .band { position:absolute; left:28%; width:36%; right:auto; border-radius:4px; min-height:5px; box-sizing:border-box; }
   .long .band { background:rgba(18,178,140,.3); border:1px solid var(--teal); } .short .band { background:rgba(242,54,69,.28); border:1px solid var(--red); }
-  .box:not(.in):not(.hot) .sym, .box:not(.in):not(.hot) .top .p { opacity:.5; }   /* quiet boxes: ticker name dimmer than on active ones */
+  .box:not(.in):not(.hot) .sym, .box:not(.in):not(.hot) .top .p { opacity:.5; } .box:not(.in):not(.hot) .top .chg { opacity:.45; }   /* GK 2026-12-05: waiting boxes: day % faded too */   /* quiet boxes: ticker name dimmer than on active ones */
   .box:not(.in):not(.hot) .mark::after { background:#b7babe; border-color:#b7babe; box-shadow:0 0 0 2px rgba(255,255,255,.14); }   /* the white dot at 30% transparency, drawn solid so the line does not show through */   /* quiet boxes: softer price dot */
   .box:not(.in):not(.hot) .band { opacity:.42; }   /* quiet boxes: fainter price box, so the active ones stand out */
   .vx { position:absolute; right:calc(21.4% + 5px); font-size:8.5px; line-height:1; color:var(--mute); opacity:.7; white-space:nowrap; }
@@ -331,7 +331,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261204-174754';
+const BUILD = '20261205-114145';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
