@@ -306,6 +306,8 @@
   .sess .ticks span:first-child { transform:none; } .sess .ticks span:last-child { transform:translateX(-100%); }
   .sess .now { position:absolute; top:0; bottom:0; width:1px; margin-left:-.5px; background:rgba(255,255,255,.55); z-index:2; pointer-events:none; }   /* GK 2026-12-05: thinner, subtle now-line */
   .sess .trw { position:relative; }
+  .sess { position:relative; } .sess .trw > .now { display:none; }
+  .sess .nowall { position:absolute; width:1px; margin-left:-.5px; background:rgba(255,255,255,.55); z-index:3; pointer-events:none; }   /* GK 2026-12-05: one unbroken now-line from the time tag down through the volatility strip */
   .sess.wk .sg { opacity:.35 !important; } .sess.wk #sessHeat { opacity:.25; }
   @media (max-width:540px) {
     .sess { padding:8px 9px 6px; border-radius:10px; margin-top:10px; }
@@ -358,6 +360,7 @@
     <div id="sessLanes"></div>
     <div class="hm"><span class="nm">VOLATILITY</span><div class="trw"><div id="sessHeat"></div><div class="now" id="sessNowH"></div></div><span class="st" id="sessHeatT"></span></div>
     <div class="ax"><span></span><div class="ticks" id="sessTicks"></div><span></span></div>
+    <div class="nowall" id="sessLine"></div>
   </div>
   <div class="updpill clock num" id="updPill">updated <b id="clockU">—</b> ago</div>
   <div class="sub" id="meta"></div>
@@ -388,7 +391,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261205-121324';
+const BUILD = '20261205-121445';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -591,6 +594,7 @@ load(); setInterval(load, 30000); document.addEventListener('visibilitychange', 
 
 
 
+
 <script>
 /* GK 2026-12-05: session bar. Every open/close is defined in the city's OWN local time (Tokyo 09:00, London 08:00, New York 08:00)
    and converted with the browser's time-zone database (Intl), so daylight-saving switches in London/New York are handled automatically, every year.
@@ -683,6 +687,8 @@ load(); setInterval(load, 30000); document.addEventListener('visibilitychange', 
     root.querySelectorAll('.now').forEach(n => n.style.left = pct(now));
     const tg = $('sessTag'), tw = tg.parentNode.clientWidth; tg.textContent = hhmm(now);
     const tx = (now - A) / L * tw, hw = tg.offsetWidth / 2; tg.style.left = Math.max(hw, Math.min(tw - hw, tx)) + 'px';
+    const rb = root.getBoundingClientRect(), pb = tg.parentNode.getBoundingClientRect(), hb = $('sessHeat').getBoundingClientRect(), nl = $('sessLine');
+    nl.style.left = (pb.left - rb.left + tx) + 'px'; nl.style.top = (pb.bottom - rb.top - 1) + 'px'; nl.style.height = (hb.bottom - pb.bottom + 3) + 'px';
     const openNames = [], nexts = [];
     S.forEach(s => {
       const ws = wins(s, now - 864e5, now + 4 * 864e5), cur = ws.find(w => now >= w[0] && now < w[1]), nx = ws.find(w => w[0] > now);
