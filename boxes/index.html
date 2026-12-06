@@ -324,6 +324,8 @@
   .tape .ti b { font-weight:500; }
   .tape { font-size:11px; } .tape .ti { margin-right:13px; }   /* GK 2026-12-06: a tiny bit bigger, a bit more space between tickers */
   @media (pointer:coarse) { .tape { font-size:12px; } }
+  /* GK 2026-12-06: measuring line thinner (hairline) and fainter */
+  .mid .gauge .dim::before { border-width:.5px; border-right:0; opacity:.6; }
   @media (max-width:540px) { .bartop { display:none; } header .findw { position:absolute; right:0; top:-40px; width:30px; z-index:7; } }   /* phone: magnifier sits top-right, level with the TRADERGK badge */
 </style>
 
@@ -457,7 +459,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261206-174505';
+const BUILD = '20261206-174654';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
