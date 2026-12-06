@@ -425,7 +425,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261206-120236';
+const BUILD = '20261206-120817';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -506,7 +506,6 @@ function renderBoxes() {
   $('nHist').textContent = base.length - inView.length;
   $('nAll').textContent = inView.length; $('nLong').textContent = inView.filter(b => sideOf(b) === 'long').length; $('nShort').textContent = inView.filter(b => sideOf(b) === 'short').length; $('nActive').textContent = inView.filter(isActive).length; $('nProfit').textContent = inView.filter(isWin).length;
   const shown = F.side === 'closed' ? base.filter(b => b.expired) : inView.filter(b => F.side === 'all' || (F.side === 'active' ? isActive(b) : F.side === 'profit' ? isWin(b) : sideOf(b) === F.side));
-  if (!shown.length && (F.view !== 'all' || F.side !== 'all') && s.boxes.some(b => !b.expired)) { F.view = 'all'; F.side = 'all'; localStorage.setItem('ba.view', 'all'); localStorage.setItem('ba.side', 'all'); return renderBoxes(); }   // GK 2026-12-06: a remembered filter with nothing in it (e.g. Closed 0) left the grid empty on the phone: fall back to All
   $('boxTitle').textContent = VNAME[F.view];
   const filtered = F.view !== 'all' || F.side !== 'all';
   $('showing').innerHTML = filtered ? `Showing ${shown.length} of ${s.boxes.length} · <a id="clearF">show all</a>` : '';
