@@ -73,7 +73,7 @@
   .findx { display:none; position:absolute; right:3px; top:3px; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:none; color:var(--mute); opacity:.55; font-size:13px; font-weight:300; line-height:24px; text-align:center; z-index:5; cursor:pointer; -webkit-appearance:none; } .findw:focus-within .findx, .find.has ~ .findx { display:block; } .find:focus, .find.has { padding-right:30px !important; }
   .find:focus, .find.has { border-color:#d4af37; } .find.miss { border-color:var(--red); }
   .boxes.finding .box:not(.found) { display:none !important; }   /* GK 2026-12-07: while searching, the grid shows ONLY the matching tickers */
-  .box.found { border-color:rgba(212,175,55,.55); } .box.found .sym, .box.found .top .p { opacity:1 !important; } .box.found .sym { color:#f0cf5a; }
+  /* GK 2026-12-07: found tile = only the ticker name in gold, no corner brackets, no gold border */ .box.found::after { display:none !important; } .box.found .sym, .box.found .top .p { opacity:1 !important; } .box.found .sym { color:#f0cf5a; }
   .box.found::after { content:""; position:absolute; inset:4px; z-index:3; pointer-events:none; border-radius:7px;
     background:linear-gradient(#f0cf5a,#f0cf5a) left top/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) left top/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) right top/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) right top/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) left bottom/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) left bottom/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) right bottom/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) right bottom/2px 16px;
     background-repeat:no-repeat; -webkit-animation:lockin .45s cubic-bezier(.2,.9,.3,1.2) both, lockbreathe 1.6s ease-in-out .45s infinite; animation:lockin .45s cubic-bezier(.2,.9,.3,1.2) both, lockbreathe 1.6s ease-in-out .45s infinite; }
@@ -471,7 +471,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261207-074229';
+const BUILD = '20261207-075035';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
