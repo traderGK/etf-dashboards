@@ -328,6 +328,8 @@
   .mid .gauge .dim::before { border-width:.5px; border-right:0; opacity:.6; }
   /* GK 2026-12-06: valid-until date sits bottom LEFT */
   .box .top .till, .box .top .px ~ .till { right:auto !important; left:var(--tillL, 12px); text-align:left; }
+  /* GK 2026-12-07: session clock times line up in one column; VOLATILITY word smaller */
+  .sess .ln .st .rs { font-style:normal; display:inline-block; width:15ch; text-align:left; }
   @media (max-width:540px) { .bartop { display:none; } header .findw { position:absolute; right:0; top:-40px; width:30px; z-index:7; } }   /* phone: magnifier sits top-right, level with the TRADERGK badge */
 </style>
 
@@ -359,7 +361,7 @@
   .sess .st { font-size:10.5px; color:var(--dim); white-space:nowrap; text-align:right; font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; }
   .sess .ln.open .st { color:var(--mute); }
   .sess .hm { display:grid; grid-template-columns:76px 1fr 160px; gap:10px; align-items:center; margin-top:5px; }
-  .sess .hm .nm { font-size:9.5px; color:var(--dim); letter-spacing:.06em; }
+  .sess .hm .nm { font-size:7.5px; color:var(--dim); letter-spacing:.06em; }
   .sess #sessHeat { height:6px; border-radius:3px; }
   .sess .hm .st { font-size:9.5px; }
   .sess .ax { display:grid; grid-template-columns:76px 1fr 160px; gap:10px; margin-top:2px; }
@@ -378,7 +380,7 @@
     .sess .ln, .sess .hm, .sess .ax, .sess .tagrow { grid-template-columns:50px 1fr 40px; gap:6px; } .sess .lb { font-size:8.5px; letter-spacing:-.02em; } .sess .st b { font-size:10.5px; } .sess .tagrow .st { font-size:7px; letter-spacing:0; }
     .sess .nm { font-size:10px; } .sess .nm i { margin-right:4px; width:6px; height:6px; }
     .sess .st { font-size:9px; } .sess .ticks { font-size:8px; }
-    .sess .hm .nm { font-size:8px; letter-spacing:0; }
+    .sess .hm .nm { font-size:6.5px; letter-spacing:0; }
   }
   /* GK 2026-12-05: flatter session panel */
   .sess { padding:6px 12px 3px; } .sess .sh { margin-bottom:0; font-size:11.5px; } .sess .ln { height:16px; } .sess .tr { height:10px; }
@@ -461,7 +463,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261207-070449';
+const BUILD = '20261207-073328';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -768,8 +770,8 @@ load(); setInterval(load, 30000); document.addEventListener('visibilitychange', 
       const st = ln.querySelector('.st');
       const span = `${hhmm(cur ? cur[0] : nx[0])}–${hhmm(cur ? cur[1] : nx[1])}`;
       const ct = cityClock(now, s.tz);
-      if (cur) { openNames.push(s.name); st.innerHTML = narrow ? `<b>${ct}</b>` : `<b>${ct}</b> · ends ${dur(cur[1] - now)}`; }
-      else { st.innerHTML = narrow ? `<b>${ct}</b>` : `<b>${ct}</b> · opens ${dur(nx[0] - now)}`; nexts.push([nx[0], s.name]); }
+      if (cur) { openNames.push(s.name); st.innerHTML = narrow ? `<b>${ct}</b>` : `<b>${ct}</b><i class="rs"> · ends ${dur(cur[1] - now)}</i>`; }
+      else { st.innerHTML = narrow ? `<b>${ct}</b>` : `<b>${ct}</b><i class="rs"> · opens ${dur(nx[0] - now)}</i>`; nexts.push([nx[0], s.name]); }
       ln.title = `${s.name}: ${pad(s.o[0])}:${pad(s.o[1])}-${pad(s.e[0])}:${pad(s.e[1])} ${s.name} time = ${span} your time` + (s.core ? ` (bright part: ${s.coreTip})` : '');
     });
     const v = vol(now), lvl = v >= .75 ? (narrow ? 'peak' : 'very busy') : v >= .5 ? 'busy' : v >= .3 ? 'normal' : 'quiet';
