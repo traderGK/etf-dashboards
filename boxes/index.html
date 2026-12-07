@@ -232,7 +232,7 @@
   /* phone: 2 tiles per row, 3 rows visible (scroll inside, own always-visible bar), picture on top and alerts below it */
   @media (max-width:540px) {
     main { padding-left:12px; padding-right:12px; }
-    .boxes { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; grid-auto-rows:minmax(180px, auto); max-height:556px; padding-right:12px; scrollbar-width:none; overscroll-behavior:contain; scroll-snap-type:y proximity; }
+    .boxes { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; grid-auto-rows:minmax(180px, auto); max-height:556px; padding-right:12px; scrollbar-width:none; overscroll-behavior:auto; scroll-snap-type:y proximity; }
     .box { scroll-snap-align:start; }
     .boxes::-webkit-scrollbar { display:none; }
     .sbar { display:block; position:absolute; right:0; top:0; bottom:0; width:5px; border-radius:3px; background:var(--line); touch-action:none; }
@@ -316,6 +316,7 @@
   /* GK 2026-12-06: back-to-top arrow a bit bigger and clearer */
   .totop { width:31px; height:31px; font-size:16px; border-color:rgba(255,255,255,.28); color:rgba(255,255,255,.9); background:rgba(28,34,42,.75); }
   .totop.show { opacity:.8; } .totop.show:hover { opacity:1; }
+  .totop.tobot { bottom:47px; }   /* GK 2026-12-07: down-to-the-page-bottom arrow, just above the up arrow */
   /* GK 2026-12-06: ticker strip in a narrower font with tighter spacing, so more prices fit */
   .tape { font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.01em; font-weight:500; }
   .tape .ti { margin-right:8px; word-spacing:-1px; } .tape { letter-spacing:-.02em; }   /* GK 2026-12-06: even closer */
@@ -467,7 +468,7 @@
       <button data-side="closed" title="Boxes that are closed (right edge reached)">Closed <span class="n num" id="nHist"></span></button>
     </div>
   </div>
-  <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div><button class="totop" id="toTop" type="button" aria-label="Back to top of the grid">&#8593;</button></div>
+  <div class="boxwrap"><div class="boxes" id="boxes"></div><div class="sbar" id="sbar"><i></i></div><button class="totop" id="toTop" type="button" aria-label="Back to top of the grid">&#8593;</button><button class="totop tobot" id="toBot" type="button" aria-label="Down to the bottom of the page">&#8595;</button></div>
 
   <div class="updpill clock num" id="updPill">updated <b id="clockU">—</b> ago</div>
   <h2 class="far" id="logTitle">Activity</h2>
@@ -479,7 +480,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261207-081137';
+const BUILD = '20261207-112351';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -664,13 +665,13 @@ document.querySelectorAll('.seg button[data-side]').forEach(e => e.onclick = () 
 load(); setInterval(load, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 // always-visible scroll bar for the tile area on phones (phones hide the normal one)
 (() => { const b = $('boxes'), t = $('sbar'), i = t.firstElementChild;
-  const fit = () => { b.style.gridAutoRows = b.style.maxHeight = ''; const f = b.firstElementChild;   // every row as tall as the tallest tile; in view: phone 3 rows (2x3), iPad on its side 5 rows (4x5), bigger screens 6 rows (4x6)
-    if (!f || !f.classList.contains('box')) return; const rows = matchMedia('(max-width:540px)').matches ? 3 : matchMedia('(pointer:coarse) and (orientation:landscape)').matches ? 5 : 6, gap = parseFloat(getComputedStyle(b).rowGap) || 0;
+  const fit = () => { b.style.gridAutoRows = ''; const f = b.firstElementChild;   /* GK 2026-12-07: keep the height while measuring (clearing it shrank the page for a moment and made it jump) */   // every row as tall as the tallest tile; in view: phone 3 rows (2x3), iPad on its side 5 rows (4x5), bigger screens 6 rows (4x6)
+    if (!f || !f.classList.contains('box')) { b.style.maxHeight = ''; return; } const rows = matchMedia('(max-width:540px)').matches ? 3 : matchMedia('(pointer:coarse) and (orientation:landscape)').matches ? 5 : 6, gap = parseFloat(getComputedStyle(b).rowGap) || 0;
     const h = Math.max(...[...b.children].map(c => c.offsetHeight)); b.style.gridAutoRows = h + 'px'; b.style.maxHeight = rows * h + (rows - 1) * gap + 'px'; };
-  const draw = () => { fit(); const max = b.scrollHeight - b.clientHeight; t.style.visibility = max > 1 ? 'visible' : 'hidden'; if (max <= 1) return;
+  const draw = refit => { if (refit !== false) fit(); const max = b.scrollHeight - b.clientHeight; t.style.visibility = max > 1 ? 'visible' : 'hidden'; if (max <= 1) return;
     const h = Math.max(28, t.clientHeight * b.clientHeight / b.scrollHeight); i.style.height = h + 'px'; i.style.top = (t.clientHeight - h) * b.scrollTop / max + 'px'; };
   const drag = e => { const r = t.getBoundingClientRect(), h = i.offsetHeight; b.scrollTop = (e.clientY - r.top - h / 2) / Math.max(1, r.height - h) * (b.scrollHeight - b.clientHeight); };
-  b.addEventListener('scroll', draw, { passive: true }); addEventListener('resize', draw); new MutationObserver(draw).observe(b, { childList: true });
+  b.addEventListener('scroll', () => draw(false), { passive: true }); addEventListener('resize', draw); new MutationObserver(draw).observe(b, { childList: true });   /* GK 2026-12-07: no re-measuring while scrolling (made fast scrolls jumpy) */
   t.addEventListener('pointerdown', e => { t.setPointerCapture(e.pointerId); drag(e); e.preventDefault(); });
   t.addEventListener('pointermove', e => { if (t.hasPointerCapture(e.pointerId)) drag(e); });
   draw(); })();
@@ -823,6 +824,16 @@ load(); setInterval(load, 30000); document.addEventListener('visibilitychange', 
   const upd=()=>b.classList.toggle('show', g.scrollTop>120)  /* GK: hidden at the top, shows after a small scroll */;
   g.addEventListener('scroll', upd, {passive:true});
   b.addEventListener('click', ()=>{ g.scrollTo({top:0, behavior:'smooth'}); });
+  /* GK 2026-12-07: when the grid is at its end, the rest of the scroll moves the page (no more 'stuck' scrolling inside the grid) */
+  g.addEventListener('wheel', e=>{ if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; const max=g.scrollHeight-g.clientHeight; if (max<=1) return;
+    const atEnd = e.deltaY>0 ? g.scrollTop>=max-1 : g.scrollTop<=0; if (!atEnd) return;
+    e.preventDefault(); window.scrollBy(0, e.deltaMode===1 ? e.deltaY*16 : e.deltaMode===2 ? e.deltaY*innerHeight : e.deltaY); }, {passive:false});
+  /* GK 2026-12-07: down arrow above the up arrow: jumps to the bottom of the page; hidden once the page is at its bottom */
+  const d=document.getElementById('toBot'); if (d) { const se=document.scrollingElement||document.documentElement;
+    const updD=()=>d.classList.toggle('show', se.scrollTop + innerHeight < se.scrollHeight - 4);
+    addEventListener('scroll', updD, {passive:true}); addEventListener('resize', updD); setInterval(updD, 1500);
+    d.addEventListener('click', ()=>{ const y0=se.scrollTop, t0=performance.now(), T=450;   /* own glide: the 5-second refresh can cancel the browser's smooth scroll halfway */
+      const step=now=>{ const k=Math.min(1,(now-t0)/T), e=1-Math.pow(1-k,3), end=se.scrollHeight-innerHeight; window.scrollTo(0, y0+(end-y0)*e); if (k<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); updD(); }
   upd(); })();
 </script>
 </body>
