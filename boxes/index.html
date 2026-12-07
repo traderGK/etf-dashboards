@@ -338,6 +338,10 @@
   .sess .tagrow .st .ctl { display:inline-block; width:5ch; font-size:10.5px; font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; font-weight:600; text-align:left; white-space:nowrap; }
   .sess .tagrow .ctl span { position:relative; top:-3px; font:600 6.5px/1 Inter,system-ui,sans-serif; letter-spacing:.08em; color:var(--dim); opacity:.6; }
   @media (max-width:540px) { .sess .ln .nm { font-size:9px; } .sess .ln .st b { font-size:9.5px; } .sess .tagrow .st .rs { display:none; } .sess .tagrow .st .ctl { font-size:9.5px; } .sess .tagrow .ctl span { font-size:5.5px; letter-spacing:.04em; } }
+  /* GK 2026-12-07: small hour / half-hour marks under the volatility bar */
+  .sess .ticks .mk { position:absolute; top:0; width:1px; height:4px; margin-left:-.5px; background:var(--dim); opacity:.7; }
+  .sess .ticks .mk.hh { height:2px; opacity:.45; }
+  .sess .ax .ticks { height:15px; } .sess .ax .ticks > span { top:4px; }
   @media (max-width:540px) { .bartop { display:none; } header .findw { position:absolute; right:0; top:-40px; width:30px; z-index:7; } }   /* phone: magnifier sits top-right, level with the TRADERGK badge */
 </style>
 
@@ -471,7 +475,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261207-075035';
+const BUILD = '20261207-080801';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -764,6 +768,7 @@ load(); setInterval(load, 30000); document.addEventListener('visibilitychange', 
       $('sessHeat').style.background = 'linear-gradient(90deg,' + g.join(',') + ')';
       const step = narrow ? 6 : 3, tk = [];
       for (let h = 0; h <= 24; h += step) tk.push(`<span style="left:${(h / 24 * 100).toFixed(3)}%">${pad(h % 24 === 0 && h ? 24 : h)}:00</span>`);
+      for (let m = narrow ? 60 : 30; m < 1440; m += narrow ? 60 : 30) { if (m % (step * 60)) tk.push(`<i class="mk${m % 60 ? ' hh' : ''}" style="left:${(m / 1440 * 100).toFixed(3)}%"></i>`); }   // GK 2026-12-07: small marks for every hour (and half hour) between the labels
       $('sessTicks').innerHTML = tk.join('');
     }
     root.querySelectorAll('.now').forEach(n => n.style.left = pct(now));
