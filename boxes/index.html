@@ -72,7 +72,7 @@
   .find::placeholder { color:var(--dim); font-weight:400; text-transform:none; font-size:13px; } .find::-webkit-search-cancel-button { -webkit-appearance:none; }
   .findx { display:none; position:absolute; right:3px; top:3px; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:none; color:var(--mute); opacity:.55; font-size:13px; font-weight:300; line-height:24px; text-align:center; z-index:5; cursor:pointer; -webkit-appearance:none; } .findw:focus-within .findx, .find.has ~ .findx { display:block; } .find:focus, .find.has { padding-right:30px !important; }
   .find:focus, .find.has { border-color:#d4af37; } .find.miss { border-color:var(--red); }
-  .boxes.finding .box:not(.found) { opacity:.28; transition:opacity .25s; }
+  .boxes.finding .box:not(.found) { display:none !important; }   /* GK 2026-12-07: while searching, the grid shows ONLY the matching tickers */
   .box.found { border-color:rgba(212,175,55,.55); } .box.found .sym, .box.found .top .p { opacity:1 !important; } .box.found .sym { color:#f0cf5a; }
   .box.found::after { content:""; position:absolute; inset:4px; z-index:3; pointer-events:none; border-radius:7px;
     background:linear-gradient(#f0cf5a,#f0cf5a) left top/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) left top/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) right top/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) right top/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) left bottom/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) left bottom/2px 16px, linear-gradient(#f0cf5a,#f0cf5a) right bottom/16px 2px, linear-gradient(#f0cf5a,#f0cf5a) right bottom/2px 16px;
@@ -471,7 +471,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261207-074115';
+const BUILD = '20261207-074229';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -583,7 +583,7 @@ function applyFind(scroll) {
   if (q) { const tiles = [...bx.querySelectorAll('.box')], nm = t => (t.querySelector('.sym') || {}).textContent || ''; hits = tiles.filter(t => nm(t).toUpperCase().startsWith(q)); if (!hits.length) hits = tiles.filter(t => nm(t).toUpperCase().includes(q)); }
   bx.querySelectorAll('.box.found').forEach(t => { if (!hits.includes(t)) t.classList.remove('found'); }); hits.forEach(t => t.classList.add('found'));
   bx.classList.toggle('finding', hits.length > 0); inp.classList.toggle('has', !!q); inp.classList.toggle('miss', !!q && !hits.length);
-  if (scroll && hits.length) { const t = hits[0], r = t.getBoundingClientRect(), br = bx.getBoundingClientRect(); if (bx.scrollHeight > bx.clientHeight + 2) bx.scrollTo({ top: bx.scrollTop + r.top - br.top - (bx.clientHeight - r.height) / 2, behavior: 'smooth' }); else t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (scroll && hits.length) { bx.scrollTop = 0; const br = bx.getBoundingClientRect(); if (br.top < 0 || br.top > innerHeight - 120) bx.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 }
 $('find').addEventListener('input', e => { findQ = e.target.value; applyFind(true); });
 const closeFind = () => { const i = $('find'); i.value = findQ = ''; applyFind(false); i.blur(); };
