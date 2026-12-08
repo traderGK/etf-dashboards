@@ -241,12 +241,12 @@
     /* phone: alerts stacked on the left, the price picture pushed to the right (GK 2026-12-03) */
     .mid { flex-direction:row; align-items:flex-end; justify-content:space-between; gap:2px; }
     .box { padding-right:6px; }
-    .mid .gauge { flex:0 0 96px; width:96px; height:94px; align-self:center; }
+    .mid .gauge { flex:0 0 96px; width:96px; height:82px; align-self:flex-start; }   /* GK 2026-12-08: the price picture has the same size and the same place on every tile */
     .mid .band { left:46%; width:47.8%; } .mid .gap, .mid .mark { left:55.6%; } .mid .gauge > .pct { left:calc(55.6% + 8px); font-size:8.5px; }
     .box.vis .mid .gap, .box.vis .mid .mark { left:84.2%; } .box.vis .mid .gauge > .pct { left:auto; right:calc(15.8% + 8px); }   /* visited: the dot sits far right, so its percent goes on the left of the dot */
     .mid .dim { left:calc(46% - 6px); width:4px; } .mid .lv { right:calc(54% + 8px); font-size:7px; }
     .mid .chips .chip { max-width:none; overflow:visible; }
-    .mid .chips .prs { display:grid; grid-template-columns:max-content max-content; gap:2px 3px; } .mid:has(.prs) .gauge { align-self:flex-start; height:82px; } .mid:has(.prs) .chips { padding-bottom:6px; } .box .top .till, .box .top .px ~ .till { bottom:1px !important; }   /* GK 2026-12-08: iPhone: the last rows hold pairs, lined up */
+    .mid .chips .prs { display:grid; grid-template-columns:max-content max-content; gap:2px 3px; } @media (max-width:540px) { .box .top .till .tw { display:none; } .box .top .till, .box .top .px ~ .till { bottom:9px !important; } }   /* GK 2026-12-08: iPhone: the date sits on the same line as the last alert row */   /* GK 2026-12-08: iPhone: the last rows hold pairs, lined up */
     .mid:has(.chips.split) { display:grid; grid-template-columns:minmax(0,1fr) 96px; grid-template-rows:auto 1fr; column-gap:2px; row-gap:6px; align-items:start; } .mid .chips.split { display:contents; } .mid .chips.split .col:first-child { grid-column:1; grid-row:1 / span 2; align-self:end; padding-bottom:2px; } .mid:has(.chips.split) .gauge { grid-column:2; grid-row:1; align-self:start; } .mid .chips.split .col + .col { grid-column:2; grid-row:2; align-self:start; padding-left:14px; }   /* GK 2026-12-08: iPhone: the overflow (2-4 alerts) sits in a second column under the picture */
     .mid:has(.chips.two) { flex-wrap:wrap; row-gap:7px; } .mid:has(.chips.two) .gauge { order:0; flex:0 0 96px; width:96px; height:80px; margin-left:auto; } .mid .chips.two { order:1; flex:1 1 100%; gap:4px; } .mid .chips.two .col { flex:1 1 0; gap:2px; }   /* GK 2026-12-08: phone: a long alert list goes under the picture, in two columns across the tile */
     .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
@@ -332,7 +332,7 @@
   /* GK 2026-12-06: measuring line thinner (hairline) and fainter */
   .mid .gauge .dim::before { border-width:.5px; border-right:0; opacity:.6; }
   /* GK 2026-12-06: valid-until date sits bottom LEFT */
-  .box .top .till, .box .top .px ~ .till { left:auto !important; right:7px !important; bottom:3px !important; text-align:right; } .box { padding-bottom:8px !important; } @media (max-width:540px) { .box { padding-bottom:5px !important; } }   /* GK 2026-12-08: date moved to bottom RIGHT so the tiles can be shorter */
+  .box .top .till, .box .top .px ~ .till { left:auto !important; right:7px !important; bottom:3px !important; text-align:right; } .box { padding-bottom:8px !important; } @media (max-width:540px) { .box { padding-bottom:5px !important; } .box .top .till, .box .top .px ~ .till { bottom:9px !important; } }   /* GK 2026-12-08: date moved to bottom RIGHT so the tiles can be shorter */
   /* GK 2026-12-07: session clock times line up in one column; VOLATILITY word smaller */
   .sess .ln .st .rs { font-style:normal; display:inline-block; width:15ch; text-align:left; }
   /* GK 2026-12-07b: session names a bit smaller; CITY TIME left-aligned over the clock times, smaller + dimmer */
@@ -484,7 +484,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261208-170946';
+const BUILD = '20261208-171436';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -502,7 +502,7 @@ const TWO = () => PHONE() ? 99 : 7;
 const SHORT = l => l.ok && /\b(cvd|div|dbsi2?)\b/i.test(l.label || '') && !/hidden/i.test(l.label || '');
 function packed(b, max, side) {   // GK 2026-12-08: iPhone: one column beside the picture (8 rows), every row below the picture holds two alerts side by side, lined up like a grid; short ones (CVD, div, DBSI, dbsi2) go in the pairs first
   const c = l => chip(l, max, side), n = b.lines.length, all = b.lines.filter(l => !SHORT(l)).concat(b.lines.filter(SHORT));
-  const p = n > 8 ? Math.ceil((n + 8) / 2) - 8 : 0, one = all.slice(0, n - 2 * p), two = all.slice(n - 2 * p);
+  const p = n > 8 ? Math.floor((n - 7) / 2) : 0, one = all.slice(0, n - 2 * p), two = all.slice(n - 2 * p);
   return `<div class="chips"><div class="col">${one.map(c).join('')}${p ? `<div class="prs">${two.map(c).join('')}</div>` : ''}</div></div>`;
 }
 function chip(l, max, side) {
