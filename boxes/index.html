@@ -129,7 +129,7 @@
   .box { display:flex; flex-direction:column; }
   .box .go { display:none; }   /* phone only: a tap on a tile opens that chart in the TradingView app */
   .mid { display:flex; align-items:center; gap:4px; margin:2px 0 1px; flex:1 1 auto; }
-  .box .mid .gauge { position:absolute; width:138px; right:10px; top:70%; transform:translateY(-70%); margin:0; } .box.short .mid .gauge { top:30%; transform:translateY(-30%); }   /* GK 2026-12-08: the box in the picture sits at 70% of the tile height (green, long) or 30% (red, short), the same on every tile */
+  .box .mid .gauge { position:absolute; width:138px; right:10px; top:78%; transform:translateY(-70%); margin:0; } .box.short .mid .gauge { top:38%; transform:translateY(-30%); } .box:not(.short) .mid .lv.lb { transform:translateY(-100%) !important; }   /* GK 2026-12-08: the box in the picture sits low in the tile (green, long: 78% of the height; its lower price sits just above the box's bottom edge) or a bit above the middle (red, short: 38%), the same on every tile */
   @media (max-width:540px) { .box .mid .gauge { width:96px; right:6px; } }
   .mid .chips .prs { display:grid; grid-template-columns:max-content max-content; gap:3px 3px; }   /* GK 2026-12-08: last 2 rows = pairs, lined up */
   .mid .chips { gap:3px; flex:1 1 auto; min-width:0; flex-direction:column; align-items:flex-start; flex-wrap:nowrap; align-self:flex-end; padding-bottom:2px; }
@@ -325,6 +325,7 @@
   .totop.show { opacity:.8; } .totop.show:hover { opacity:1; }
   .totop.tobot { bottom:10px; right:18px; width:35px; height:35px; font-size:18px; }   /* GK 2026-12-07: down-to-the-page-bottom arrow at the bottom, a bit bigger */
   .totop:not(.tobot) { bottom:57px; }   /* up arrow above it, 12px apart */
+  @media (max-width:540px) { .totop.tobot { bottom:90px; } .totop:not(.tobot) { bottom:137px; } }   /* GK 2026-12-08: iPhone: both arrows higher, they fell off the screen */
   /* GK 2026-12-06: ticker strip in a narrower font with tighter spacing, so more prices fit */
   .tape { font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.01em; font-weight:500; }
   .tape .ti { margin-right:8px; word-spacing:-1px; } .tape { letter-spacing:-.02em; }   /* GK 2026-12-06: even closer */
@@ -488,7 +489,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261208-172227';
+const BUILD = '20261208-172411';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
