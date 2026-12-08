@@ -331,7 +331,7 @@
   /* GK 2026-12-06: measuring line thinner (hairline) and fainter */
   .mid .gauge .dim::before { border-width:.5px; border-right:0; opacity:.6; }
   /* GK 2026-12-06: valid-until date sits bottom LEFT */
-  .box .top .till, .box .top .px ~ .till { right:auto !important; left:var(--tillL, 12px); text-align:left; }
+  .box .top .till, .box .top .px ~ .till { left:auto !important; right:7px !important; bottom:3px !important; text-align:right; } .box { padding-bottom:8px !important; } @media (max-width:540px) { .box { padding-bottom:5px !important; } }   /* GK 2026-12-08: date moved to bottom RIGHT so the tiles can be shorter */
   /* GK 2026-12-07: session clock times line up in one column; VOLATILITY word smaller */
   .sess .ln .st .rs { font-style:normal; display:inline-block; width:15ch; text-align:left; }
   /* GK 2026-12-07b: session names a bit smaller; CITY TIME left-aligned over the clock times, smaller + dimmer */
@@ -483,7 +483,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261208-165601';
+const BUILD = '20261208-165842';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
