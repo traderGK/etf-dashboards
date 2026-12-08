@@ -241,13 +241,13 @@
     /* phone: alerts stacked on the left, the price picture pushed to the right (GK 2026-12-03) */
     .mid { flex-direction:row; align-items:flex-end; justify-content:space-between; gap:2px; }
     .box { padding-right:6px; }
-    .mid .gauge { flex:0 0 96px; width:96px; height:104px; align-self:center; }
+    .mid .gauge { flex:0 0 96px; width:96px; height:94px; align-self:center; }
     .mid .band { left:46%; width:47.8%; } .mid .gap, .mid .mark { left:55.6%; } .mid .gauge > .pct { left:calc(55.6% + 8px); font-size:8.5px; }
     .box.vis .mid .gap, .box.vis .mid .mark { left:84.2%; } .box.vis .mid .gauge > .pct { left:auto; right:calc(15.8% + 8px); }   /* visited: the dot sits far right, so its percent goes on the left of the dot */
     .mid .dim { left:calc(46% - 6px); width:4px; } .mid .lv { right:calc(54% + 8px); font-size:7px; }
     .mid .chips .chip { max-width:none; overflow:visible; }
     .mid:has(.chips.two) { flex-wrap:wrap; row-gap:7px; } .mid:has(.chips.two) .gauge { order:0; flex:0 0 96px; width:96px; height:80px; margin-left:auto; } .mid .chips.two { order:1; flex:1 1 100%; gap:4px; } .mid .chips.two .col { flex:1 1 0; gap:2px; }   /* GK 2026-12-08: phone: a long alert list goes under the picture, in two columns across the tile */
-    .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
+    .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
     .mid .chip { font-size:9px; padding:1px 4px; gap:3px; justify-self:start; letter-spacing:-.01em; } .mid .chip .cd { width:5px; height:5px; } .mid .chip .cd.tri { width:5px; height:4px; } .mid .chip.c-waiting, .mid .chip.c-armed, .mid .chip.c-fired { font-size:7px; padding:0 3px; gap:2px; } .mid .chip.c-fired .n { font-size:6.5px; } .top .px { font-size:9.5px; } .top .px ~ .till { display:none; } .top .chg { font-size:9px; letter-spacing:-.02em; } .chgdown .top .px { position:absolute; left:11px; top:29px; font-size:10px; }   /* GK 2026-12-04: % stays top right; the pre/after-market price moves under the ticker */   /* phone: no room beside two prices, so the day change sits just under the ticker */ .box .go { display:block; position:absolute; inset:0; z-index:2; -webkit-tap-highlight-color:rgba(255,255,255,.06); }   /* no room for the end date next to two prices */
     .sym.lng { font-size:9px !important; letter-spacing:-.03em; } .top .sym.lng ~ .p { font-size:11px; }   /* long names (ratios like ASELS/USDTRY) */
     .sym, .top .p { font-size:13px; } .top { gap:4px; } .top .p { margin-left:1px; } .top .till, .top .px ~ .till { display:block; position:absolute; right:7px; top:auto; bottom:4px; margin:0; max-width:calc(100% - 20px); font-size:6.5px; opacity:.55; color:#6f7885; background:none; padding:0; z-index:1; } .top .till .yr { display:none; }   /* phone: visits + end date get their own row, right of the day change */ .chgdown .box.short .top, .chgdown .box.none .top { margin-bottom:15px; } .box { padding-bottom:16px; }   /* bottom right corner holds the visits + end date line */   /* box drawn at the top of the tile: keep it clear of that second row */
@@ -482,7 +482,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261208-165132';
+const BUILD = '20261208-165228';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -494,7 +494,7 @@ const dayS = t => { const d = new Date(t); return [d.getDate(), d.getMonth() + 1
 const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const clock = t => { const d = new Date(t), n = new Date(); const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); return d.toDateString() === n.toDateString() ? hm : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + hm; };
 
-const TWO = () => matchMedia('(max-width:540px)').matches ? 4 : 7;   // GK 2026-12-08: phone splits into two columns from 5 alerts, bigger screens from 8
+const TWO = () => matchMedia('(max-width:540px)').matches ? 15 : 7;   // GK 2026-12-08: two columns only when they make the tile shorter (phone: 16+ alerts, where the list goes under the picture; bigger screens: 8+)
 function chip(l, max, side) {
   if (!l.ok) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>“${esc(l.raw)}”</b> ${esc(l.err)}</span>`;
   if (l.err) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>${esc(l.label)}</b> failed, retrying</span>`;
