@@ -246,7 +246,7 @@
     .box.vis .mid .gap, .box.vis .mid .mark { left:84.2%; } .box.vis .mid .gauge > .pct { left:auto; right:calc(15.8% + 8px); }   /* visited: the dot sits far right, so its percent goes on the left of the dot */
     .mid .dim { left:calc(46% - 6px); width:4px; } .mid .lv { right:calc(54% + 8px); font-size:7px; }
     .mid .chips .chip { max-width:none; overflow:visible; }
-    .mid:has(.chips.pk) { display:grid; grid-template-columns:max-content minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:3px; row-gap:6px; align-items:start; } .mid .chips.pk { display:contents; } .mid .chips.pk .col:first-child { grid-column:1; grid-row:1 / span 2; align-self:end; padding-bottom:2px; } .mid:has(.chips.pk) .gauge { grid-column:2; grid-row:1; justify-self:end; align-self:start; } .mid .chips.pk .col.sh { grid-column:2; grid-row:2; flex-direction:row; flex-wrap:wrap; align-content:flex-start; gap:2px 3px; padding-left:4px; padding-bottom:11px; }   /* GK 2026-12-08: iPhone: short alerts two side by side under the picture */
+    .mid .chips .prs { display:grid; grid-template-columns:max-content max-content; gap:2px 3px; } .mid:has(.prs) .gauge { align-self:flex-start; }   /* GK 2026-12-08: iPhone: the last rows hold pairs, lined up */
     .mid:has(.chips.split) { display:grid; grid-template-columns:minmax(0,1fr) 96px; grid-template-rows:auto 1fr; column-gap:2px; row-gap:6px; align-items:start; } .mid .chips.split { display:contents; } .mid .chips.split .col:first-child { grid-column:1; grid-row:1 / span 2; align-self:end; padding-bottom:2px; } .mid:has(.chips.split) .gauge { grid-column:2; grid-row:1; align-self:start; } .mid .chips.split .col + .col { grid-column:2; grid-row:2; align-self:start; padding-left:14px; }   /* GK 2026-12-08: iPhone: the overflow (2-4 alerts) sits in a second column under the picture */
     .mid:has(.chips.two) { flex-wrap:wrap; row-gap:7px; } .mid:has(.chips.two) .gauge { order:0; flex:0 0 96px; width:96px; height:80px; margin-left:auto; } .mid .chips.two { order:1; flex:1 1 100%; gap:4px; } .mid .chips.two .col { flex:1 1 0; gap:2px; }   /* GK 2026-12-08: phone: a long alert list goes under the picture, in two columns across the tile */
     .mid .chips { flex:1 1 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:4px; align-self:flex-end; padding-bottom:2px; margin:0; min-width:0; } .mid .chips .col { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }   /* phone: DBSI + VWAP stacked on the left, zone + money-flow alerts stacked on the right */   /* alerts side by side where they fit: keeps every tile short */
@@ -484,7 +484,7 @@
 const API = 'https://api.tradergk.com/boxes';
 // Self-update: phones keep a saved copy of this page for a while. Once a minute the page asks the site for the newest
 // version (bypassing the saved copy) and reloads itself when the build stamp is different.
-const BUILD = '20261208-170324';
+const BUILD = '20261208-170553';
 async function checkBuild() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && BUILD !== 'dev' && /^\d{8}-\d{6}$/.test(m[1]) && m[1] > BUILD && sessionStorage.getItem('ba.reloadedFor') !== m[1]) { sessionStorage.setItem('ba.reloadedFor', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); } } catch (e) { } }
 setInterval(checkBuild, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
 const $ = id => document.getElementById(id);
@@ -500,12 +500,11 @@ const PHONE = () => matchMedia('(max-width:540px)').matches; let PCAP = 99;   //
 const TWO = () => PHONE() ? 99 : 7;
 // GK 2026-12-08: iPhone: the long alerts (zones, VWAP, hidden div...) in one column on the left; the short ones (CVD, div, DBSI, dbsi2) under the picture, two side by side where they fit
 const SHORT = l => l.ok && /\b(cvd|div|dbsi2?)\b/i.test(l.label || '') && !/hidden/i.test(l.label || '');
-function packed(b, max, side) {
-  const L = b.lines.filter(l => !SHORT(l)), S = b.lines.filter(SHORT).sort((x, y) => (y.label || '').length - (x.label || '').length);   // widest first: those move to the left column first when balancing
-  if ((!S.length && L.length <= 12) || b.lines.length <= 8) return `<div class="chips"><div class="col">${b.lines.map(l => chip(l, max, side)).join('')}</div></div>`;   // up to 8 alerts fit in one column beside the picture
-  const left = L.slice(0, 12), right = L.slice(12).concat(S);
-  return `<div class="chips pk"><div class="col">${left.map(l => chip(l, max, side)).join('')}</div><div class="col sh">${right.map(l => chip(l, max, side)).join('')}</div></div>`;
-}   // GK 2026-12-08: iPhone always one column; bigger screens two columns from 8 alerts
+function packed(b, max, side) {   // GK 2026-12-08: one column on the left; when the list is long, its last 1-2 rows hold two short alerts side by side, lined up like a grid
+  const L = b.lines.filter(l => !SHORT(l)), S = b.lines.filter(SHORT), c = l => chip(l, max, side);
+  const pr = b.lines.length > 8 ? Math.min(2, Math.floor(S.length / 2)) : 0, P = S.slice(S.length - pr * 2), rest = L.concat(S.slice(0, S.length - pr * 2));
+  return `<div class="chips"><div class="col">${rest.map(c).join('')}${pr ? `<div class="prs">${P.map(c).join('')}</div>` : ''}</div></div>`;
+}
 function chip(l, max, side) {
   if (!l.ok) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>“${esc(l.raw)}”</b> ${esc(l.err)}</span>`;
   if (l.err) return `<span class="chip c-bad" title="${esc(l.err)}"><span class="cd"></span><b>${esc(l.label)}</b> failed, retrying</span>`;
@@ -680,8 +679,7 @@ document.querySelectorAll('.seg button[data-side]').forEach(e => e.onclick = () 
 load(); setInterval(load, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 // always-visible scroll bar for the tile area on phones (phones hide the normal one)
 (() => { const b = $('boxes'), t = $('sbar'), i = t.firstElementChild;
-  const fit = () => { document.querySelectorAll('.chips.pk').forEach(c => { const a = c.querySelector('.col'), s = c.querySelector('.col.sh'), g = c.parentElement.querySelector('.gauge'); let n = 30; while (n-- && s.firstElementChild && g.offsetHeight + 6 + s.offsetHeight > a.offsetHeight + 13) a.appendChild(s.firstElementChild); });   /* GK 2026-12-08: iPhone: balance the two sides so neither makes the tile taller */
-    b.style.gridAutoRows = ''; const f = b.firstElementChild;   /* GK 2026-12-07: keep the height while measuring (clearing it shrank the page for a moment and made it jump) */   // every row as tall as the tallest tile; in view: phone 3 rows (2x3), iPad on its side 5 rows (4x5), bigger screens 6 rows (4x6)
+  const fit = () => { b.style.gridAutoRows = ''; const f = b.firstElementChild;   /* GK 2026-12-07: keep the height while measuring (clearing it shrank the page for a moment and made it jump) */   // every row as tall as the tallest tile; in view: phone 3 rows (2x3), iPad on its side 5 rows (4x5), bigger screens 6 rows (4x6)
     if (!f || !f.classList.contains('box')) { b.style.maxHeight = ''; return; } const rows = matchMedia('(max-width:540px)').matches ? 3 : matchMedia('(pointer:coarse) and (orientation:landscape)').matches ? 5 : 6, gap = parseFloat(getComputedStyle(b).rowGap) || 0;
     const h = Math.max(...[...b.children].map(c => c.offsetHeight)); b.style.gridAutoRows = h + 'px'; b.style.maxHeight = rows * h + (rows - 1) * gap + 'px'; };
   const draw = refit => { if (refit !== false) fit(); const max = b.scrollHeight - b.clientHeight; t.style.visibility = max > 1 ? 'visible' : 'hidden'; if (max <= 1) return;
